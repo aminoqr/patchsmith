@@ -65,6 +65,7 @@ class OpenAICompatibleClient:
         read_timeout: float = 120.0,
         transport: Optional[httpx.BaseTransport] = None,
         extra_headers: Optional[dict] = None,
+        reasoning_effort: Optional[str] = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         rand: Callable[[], float] = _random.random,
@@ -76,6 +77,7 @@ class OpenAICompatibleClient:
         self.temperature = temperature
         self.retry = retry or RetryPolicy()
         self.extra_headers = dict(extra_headers or {})
+        self.reasoning_effort = reasoning_effort
         self._clock = clock
         self._sleep = sleep
         self._rand = rand
@@ -191,6 +193,10 @@ class OpenAICompatibleClient:
         }
         if max_tokens is not None:
             payload["max_tokens"] = max_tokens
+        if self.reasoning_effort:
+            # Reasoning models (gpt-oss, Qwen3, Gemini) count their hidden
+            # thinking as output tokens, and the task budget counts them too.
+            payload["reasoning_effort"] = self.reasoning_effort
         if stop:
             # Providers commonly cap this at four strings and some ignore it
             # entirely, so extraction must never depend on it (see M7).

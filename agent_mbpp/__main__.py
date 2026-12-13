@@ -105,6 +105,7 @@ def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     parser.add_argument("--providers", default="configs/providers.json")
     parser.add_argument("--env-file", default=".env")
     parser.add_argument("--max-iterations", type=int, default=None, help="override the config")
+    parser.add_argument("--reasoning-effort", default=None, help="e.g. low; overrides the config")
     parser.add_argument("--mcp-stdio", default=DEFAULT_MCP_COMMAND)
     parser.add_argument("--quiet", action="store_true", help="no per-step lines on stderr")
     return parser.parse_args(argv)
@@ -115,6 +116,8 @@ def _build(args: argparse.Namespace):
     agent_config = load_json_model(args.config, AgentConfig)
     if args.max_iterations is not None:
         agent_config = agent_config.model_copy(update={"max_iterations": args.max_iterations})
+    if args.reasoning_effort is not None:
+        agent_config = agent_config.model_copy(update={"reasoning_effort": args.reasoning_effort})
 
     provider = resolve_provider(load_providers(args.providers), args.provider_url)
     pool = KeyPool.from_env(provider)
@@ -128,6 +131,7 @@ def _build(args: argparse.Namespace):
         pool,
         temperature=agent_config.temperature,
         read_timeout=min(60.0, agent_config.deadline_seconds),
+        reasoning_effort=agent_config.reasoning_effort,
     )
     return agent_config, client, args.mcp_stdio
 
