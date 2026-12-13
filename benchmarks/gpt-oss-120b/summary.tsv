@@ -1,0 +1,4 @@
+task	verdict	iterations	input_tokens	output_tokens	seconds	requests	retries
+sympy__sympy-13480	PASS	11	15803	1738	33.7	12	1
+sympy__sympy-14711	PASS	5	11043	1624	36.2	9	4
+pydata__xarray-4629	PASS	6	15024	1280	48.2	10	4
