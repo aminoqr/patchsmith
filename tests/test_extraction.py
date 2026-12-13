@@ -315,3 +315,27 @@ def test_the_result_object_is_honest_about_itself():
     assert ExtractionResult(code="x = 1").ok is True
     assert ExtractionResult(code=None).ok is False
     assert ExtractionResult(code="x = 1").feedback() == ""
+
+
+# --- replies that play out several steps at once ------------------------------
+
+
+def test_a_closing_fence_glued_to_the_next_thought_still_closes_the_block():
+    result = extract("Thought: a\n```python\nprint(1)\n```Thought: now b")
+    assert result.code == "print(1)"
+
+
+def test_only_the_first_step_runs_when_the_model_simulates_more():
+    text = (
+        "Thought: find it.\n```python\nprint(search_code('x'))\n```"
+        "Thought: edit it.\n```python\nedit_file('a.py', 'x', 'y')\n```\n"
+        "Thought: submit.\n```python\nfinal_answer(get_patch())\n```"
+    )
+    result = extract(text)
+    assert result.code == "print(search_code('x'))"
+    assert any("ran only the first" in note for note in result.notes)
+
+
+def test_two_blocks_under_one_thought_still_run_as_one_program():
+    result = extract("Thought: x\n```python\na = 1\n```\n```python\nprint(a)\n```")
+    assert result.code == "a = 1\nprint(a)"

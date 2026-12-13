@@ -4,7 +4,7 @@ The grader's schema lives in models_public.py, copied unchanged from the
 moulinette. This module re-exports it and overrides one thing: the default
 sandbox configuration, which the subject defines but the public file leaves empty.
 """
-from typing import List
+from typing import List, Optional
 
 from pydantic import ConfigDict, Field
 
@@ -52,7 +52,15 @@ class AgentConfig(BaseModel):
     deadline_seconds: float = Field(100.0, gt=0, description="Wall-clock budget, below the grader's kill")
     observation_max_chars: int = Field(1_500, gt=0, description="Truncation size for what we feed back")
     max_repeated_code: int = Field(3, gt=0, description="Consecutive identical code blocks before giving up")
+    keep_recent_observations: Optional[int] = Field(
+        None, ge=0,
+        description="Keep this many latest steps in full; older code and observations are shortened. None keeps all",
+    )
+    elided_observation_chars: int = Field(300, gt=0, description="How much of a shortened observation is kept")
     temperature: float = Field(0.0, ge=0.0, le=2.0)
+    reasoning_effort: Optional[str] = Field(
+        None, description="Sent as `reasoning_effort` when set (e.g. 'low'); None sends nothing"
+    )
     stop: List[str] = Field(
         default_factory=lambda: ["<end_code>", "Observation:"],
         description="Stop sequences, so the model waits for real output instead of inventing it",

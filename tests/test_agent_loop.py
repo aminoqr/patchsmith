@@ -482,3 +482,52 @@ def test_a_model_stuck_on_one_answer_is_stopped_early(tmp_path):
     assert solution.iterations == 3  # the first run plus two repeats
     assert "same code 2 times in a row" in solution.error
     assert solution.success is False
+
+
+# --- SWE-bench additions: trimming old steps, refusing an answer ---------------
+
+
+def test_old_steps_are_shortened_but_the_recent_ones_and_the_task_are_not():
+    from agent_smith.agent.loop import trim_observations
+    from agent_smith.llm.base import ChatMessage
+
+    messages = [ChatMessage("system", "S" * 50), ChatMessage("user", "T" * 50)]
+    for step in range(4):
+        messages += [ChatMessage("assistant", f"code {step} " + "c" * 50),
+                     ChatMessage("user", f"obs {step} " + "o" * 50)]
+
+    sent = trim_observations(messages, keep_recent=2, keep_chars=10)
+
+    assert sent[0].content == "S" * 50 and sent[1].content == "T" * 50
+    assert sent[2].content.startswith("code 0 ccc") and "shortened" in sent[2].content
+    assert sent[3].content.startswith("obs 0 oooo") and "shortened" in sent[3].content
+    assert sent[6:] == messages[6:]                     # the last two steps, untouched
+    assert trim_observations(messages, None, 10) is messages
+
+
+def test_the_trimmed_conversation_is_what_the_model_receives():
+    llm = FakeLLM([reply("print(1)"), reply("print(2)"), reply("print(3)"), reply("final_answer('x')")])
+    sandbox = StubSandbox(
+        ExecutionResult(stdout="A" * 500), ExecutionResult(stdout="B" * 500),
+        ExecutionResult(stdout="C" * 500), ExecutionResult(final_answer="x"),
+    )
+    config = AgentConfig(keep_recent_observations=1, elided_observation_chars=40)
+    solution, _ = run_agent(llm, sandbox, config)
+
+    assert solution.success
+    last_request = llm.calls[-1]["messages"]
+    assert "shortened" in last_request[3].content          # the first observation
+    assert "C" * 400 in last_request[-1].content           # the latest one, in full
+    assert "A" * 500 in solution.steps[0].sandbox_output   # the trace keeps everything
+
+
+def test_a_refused_final_answer_is_feedback_not_success():
+    llm = FakeLLM([reply("final_answer('')"), reply("final_answer('diff --git a b')")])
+    sandbox = StubSandbox(ExecutionResult(final_answer=""), ExecutionResult(final_answer="diff --git a b"))
+    refuse_empty = lambda answer: None if answer else "the patch is empty"
+
+    solution, _ = run_agent(llm, sandbox, check_answer=refuse_empty)
+
+    assert solution.success and solution.solution == "diff --git a b"
+    assert solution.iterations == 2
+    assert "final_answer() was refused: the patch is empty" in solution.steps[0].sandbox_output

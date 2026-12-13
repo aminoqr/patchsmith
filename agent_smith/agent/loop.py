@@ -32,6 +32,35 @@ STUCK_ERROR = (
 )
 
 
+ELIDED_NOTE = "\n[older step shortened to save tokens; re-run a tool if you need its output again]"
+
+
+def trim_observations(
+    messages: List[ChatMessage], keep_recent: Optional[int], keep_chars: int
+) -> List[ChatMessage]:
+    """The conversation as sent: steps older than the last `keep_recent` cut short.
+
+    Every call resends the whole conversation, so on a 30-step SWE-bench run the
+    input cost grows with the square of the step count, and free tiers cap tokens
+    per minute (Groq: 8,000). The model rarely needs the full text of a file it
+    read twenty steps ago; it needs the recent steps in full and a reminder of
+    what it already tried. Older code and observations keep their first
+    `keep_chars` characters. The stored trace (`StepMetrics`) keeps everything.
+    """
+    if keep_recent is None:
+        return messages
+    # messages[0] is the system prompt, messages[1] the task: never shortened.
+    # After that, each step adds an assistant message and a user observation.
+    history = range(2, len(messages))
+    old = set(list(history)[: max(0, len(history) - 2 * keep_recent)])
+    trimmed = []
+    for index, message in enumerate(messages):
+        if index in old and len(message.content) > keep_chars:
+            message = ChatMessage(message.role, message.content[:keep_chars] + ELIDED_NOTE)
+        trimmed.append(message)
+    return trimmed
+
+
 class Agent:
     """One task, one sandbox, one conversation."""
 
@@ -43,6 +72,7 @@ class Agent:
         *,
         writer: Optional[SolutionWriter] = None,
         on_step: Optional[Callable[[StepMetrics, Budget], None]] = None,
+        check_answer: Optional[Callable[[str], Optional[str]]] = None,
         clock: Callable[[], float] = time.monotonic,
     ):
         self.llm = llm
@@ -50,6 +80,9 @@ class Agent:
         self.config = config or AgentConfig()
         self.writer = writer
         self._on_step = on_step
+        # Returns why an answer is refused (None accepts it). SWE-bench uses it
+        # to turn an empty or non-diff final_answer into feedback, not a "success".
+        self._check_answer = check_answer
         self._clock = clock
 
     def run(
@@ -95,7 +128,10 @@ class Agent:
                 self.sandbox.execute(prelude)
 
             while True:
-                conversation = "".join(message.content for message in messages)
+                sent = trim_observations(
+                    messages, self.config.keep_recent_observations, self.config.elided_observation_chars
+                )
+                conversation = "".join(message.content for message in sent)
                 stop_reason = budget.why_stop(budget.estimate(conversation))
                 if stop_reason is not None:
                     error = stop_reason
@@ -103,7 +139,7 @@ class Agent:
 
                 try:
                     response = self.llm.complete(
-                        messages,
+                        sent,
                         stop=self.config.stop,
                         max_tokens=budget.max_tokens_for_next_call(),
                         deadline=budget.deadline,
@@ -131,11 +167,15 @@ class Agent:
                     repeats = 0
                     outcome = self.sandbox.execute(code)
                     reply = build_observation(outcome, found.notes, self.config.observation_max_chars)
-                    executed, sandbox_output = code, reply
                     last_code = code
                     if outcome.final_answer is not None:
-                        success = True
-                        solution = outcome.final_answer
+                        refusal = self._check_answer(outcome.final_answer) if self._check_answer else None
+                        if refusal:
+                            reply += f"\nfinal_answer() was refused: {refusal}"
+                        else:
+                            success = True
+                            solution = outcome.final_answer
+                    executed, sandbox_output = code, reply
 
                 step = self._record(len(steps) + 1, response, executed, sandbox_output)
                 steps.append(step)

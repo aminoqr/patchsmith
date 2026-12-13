@@ -566,3 +566,13 @@ def test_the_ping_script_reports_a_missing_key_for_one_provider(tmp_path, capsys
 
     assert code == 2
     assert "AGENT_SMITH_TEST_KEY_UNSET" in capsys.readouterr().err
+
+
+def test_reasoning_effort_is_sent_only_when_configured():
+    client, _pool, seen, _clock = build([reply(), reply()], reasoning_effort="low")
+    ask(client)
+    assert json.loads(seen[0].content)["reasoning_effort"] == "low"
+
+    plain, _pool, seen_plain, _clock = build([reply()])
+    ask(plain)
+    assert "reasoning_effort" not in json.loads(seen_plain[0].content)

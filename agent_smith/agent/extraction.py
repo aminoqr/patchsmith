@@ -26,6 +26,10 @@ PYTHON_LANGUAGES = frozenset({"", "python", "py", "python3", "ipython"})
 END_MARKERS = ("<end_code>", "<end_action>")
 
 _FENCE_LINE = re.compile(r"^[ \t]*```[ \t]*([A-Za-z0-9_+.#-]*)[ \t]*$")
+#: "```Thought: next..." - a closing fence with prose glued to it. Some models
+#: write this; a line of real Python cannot start with three backticks.
+_GLUED_CLOSE = re.compile(r"^[ \t]*```[ \t]*(?:Thought|Now|Let|Next|The|This|I)\b")
+_NEXT_THOUGHT = re.compile(r"^[ \t]*(?:```[ \t]*)?Thought[ \t]*:", re.IGNORECASE)
 _OBSERVATION_LINE = re.compile(r"^[ \t]*(?:Observation|OBSERVATION|observation)[ \t]*:")
 _INVOKE = re.compile(r"<invoke\b[^>]*>.*?</invoke>", re.DOTALL)
 _TOOL_CALL_OPEN = re.compile(r"<tool_call>", re.IGNORECASE)
@@ -87,6 +91,12 @@ def extract(text: str, known_tools: Sequence[str] = ()) -> ExtractionResult:
         notes.append(
             "you wrote an 'Observation:' yourself, so I dropped everything after it and ran "
             "only the code above it; observations come from the sandbox, not from you."
+        )
+    cleaned, simulated = _cut_simulated_steps(cleaned)
+    if simulated:
+        notes.append(
+            "you wrote several Thought and code steps in one reply, so I ran only the first "
+            "one. Write one step, then wait for its Observation."
         )
 
     for parser in (_from_python_fence, _from_bare_python, _from_xml, _from_hermes, _from_react):
@@ -151,7 +161,7 @@ def _fenced_blocks(text: str) -> Tuple[List[str], bool, set]:
                 language = fence.group(1).lower()
                 current = []
             continue
-        if fence and not fence.group(1):
+        if (fence and not fence.group(1)) or _GLUED_CLOSE.match(line):
             if language in PYTHON_LANGUAGES:
                 blocks.append("\n".join(current))
             else:
@@ -457,3 +467,29 @@ def _why_nothing(text: str) -> str:
     if not text.strip():
         return "Your reply was empty."
     return "Your reply was prose only."
+
+
+def _cut_simulated_steps(text: str) -> Tuple[str, bool]:
+    """Keep only the first Thought + code block when the model kept going.
+
+    A reply that closes its code block and then starts another "Thought:" is the
+    model playing out the next steps without their observations. Running them
+    would act on results it never saw (on SWE-bench: edit, then submit, blind).
+    """
+    lines = text.splitlines()
+    inside = False
+    for index, line in enumerate(lines):
+        fence = _FENCE_LINE.match(line)
+        if not inside:
+            if fence:
+                inside = True
+            continue
+        closes = (fence and not fence.group(1)) or _GLUED_CLOSE.match(line)
+        if not closes:
+            continue
+        rest = line.strip()[3:]
+        tail = [rest, *lines[index + 1:]]
+        if any(_NEXT_THOUGHT.match(later) for later in tail):
+            return "\n".join(lines[:index] + ["```"]), True
+        return text, False
+    return text, False
