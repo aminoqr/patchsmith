@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.10"
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      # Fully offline: no API keys, no Docker. The LLM paths run against a
+      # scripted provider and a mocked transport.
+      - name: Run the test suite
+        run: uv run pytest -q
