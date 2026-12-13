@@ -7,7 +7,7 @@ terse: format, rules, one worked example, then the generated manual.
 """
 from typing import Sequence
 
-from agent_smith.models import MBPPTaskInput
+from agent_smith.models import MBPPTaskInput, SWEBenchTaskInput
 from agent_smith.sandbox.controller import ExecutionResult, truncate
 
 SYSTEM_TEMPLATE = """You are a Python coding agent. You solve one task per session, by writing code.
@@ -110,3 +110,78 @@ REPEATED_CODE_FEEDBACK = (
     "That is exactly the code from the previous step, so I did not run it again: "
     "the result would be identical. Change your approach, or submit with final_answer()."
 )
+
+
+# ----- SWE-bench -------------------------------------------------------------
+
+#: Where SWE-bench images check the repository out.
+REPO_ROOT = "/testbed"
+
+SWEBENCH_TEMPLATE = """You are a software engineer fixing one GitHub issue in a real repository at {repo}. You work by writing Python code that calls tools.
+
+Answer like this, every time:
+Thought: one or two sentences about your plan.
+```python
+# your code
+```<end_code>
+
+Rules:
+- One Thought and one Python block per message. Stop at <end_code> and wait for the Observation.
+- Never write "Observation:" yourself. Observations come from real tool runs.
+- Tools return strings: print() what you want to see. Call several tools in one block when you can.
+- The repository is reachable only through the tools; open() cannot see {repo}.
+- Solve the issue from the code itself. There is no network; do not try to look up the upstream fix.
+- Never change existing tests to make them pass. Put scratch scripts in /tmp, not in {repo}.
+- Make the smallest change that fixes the issue, in the library code.
+- You have at most {steps} steps; most fixes take 6 to 12.
+
+Method:
+1. Locate: search_function_or_class_definition_in_code / search_code for names from the issue.
+2. Read: read_file with a line range around what you found.
+3. Reproduce if it is cheap: run_command("python -c '...'").
+4. Edit: edit_file(path, old_str, new_str). old_str must match exactly once, so copy it from read_file without the line numbers.
+5. Verify: print(run_tests()). It runs the task's tests and takes up to a minute.
+6. Submit: final_answer(get_patch()).
+
+A good first step:
+Thought: Find where the function named in the issue is defined.
+```python
+print(search_function_or_class_definition_in_code("parse_expr"))
+print(search_code("def parse_expr", "*.py"))
+```<end_code>
+
+{manual}"""
+
+
+def build_swebench_system_prompt(
+    manual: str, max_steps: int, extra_rules: Sequence[str] = (), repo_root: str = REPO_ROOT,
+) -> str:
+    """Format, rules, a working method and one example, then the sandbox manual.
+
+    `repo_root` is where the tools see the repository: /testbed in the task
+    container, the checkout itself with --testbed. The tools print real
+    absolute paths, so the prompt must name the same place they do.
+    """
+    prompt = SWEBENCH_TEMPLATE.format(manual=manual, steps=max_steps, repo=repo_root)
+    if extra_rules:
+        prompt += "\n\nAlso:\n" + "\n".join(f"- {rule}" for rule in extra_rules)
+    return prompt
+
+
+MAX_ISSUE_CHARS = 12_000
+MAX_HINT_CHARS = 2_000
+
+
+def build_swebench_task_message(task: SWEBenchTaskInput, repo_root: str = REPO_ROOT) -> str:
+    """The issue as the task file gives it, plus the optional hints."""
+    lines = [
+        f"Repository: {task.repo or 'unknown'} (checked out at {repo_root})",
+        f"Instance: {task.instance_id}",
+        "",
+        "Issue:",
+        truncate(task.problem_statement.strip(), MAX_ISSUE_CHARS),
+    ]
+    if task.hints_text.strip():
+        lines += ["", "Hints from the issue discussion:", truncate(task.hints_text.strip(), MAX_HINT_CHARS)]
+    lines += ["", "Fix the issue, check it with run_tests(), then submit with final_answer(get_patch())."]
+    return "\n".join(lines)

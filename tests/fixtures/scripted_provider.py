@@ -7,6 +7,8 @@ Modes:
   prose  a reply with no code block, forever (exercises the feedback path)
   slow   sleeps, so a run can be interrupted while waiting on the provider
   down   always answers 500, to exercise retries and the error path
+  swebench  fixes tests/fixtures/mini_repo in three steps (find, edit, submit)
+  submit-empty  calls final_answer(get_patch()) without editing anything
 """
 import argparse
 import json
@@ -38,6 +40,28 @@ SOLVE_REPLY = (
 
 PROSE_REPLY = "I would solve this with a loop, but I am not going to write any code right now."
 
+SWEBENCH_REPLIES = [
+    "Thought: Find where add is defined.\n```python\n"
+    'print(search_function_or_class_definition_in_code("add"))\n```<end_code>',
+    "Thought: Make add commutative-safe by adding the right operand first.\n```python\n"
+    'print(edit_file("calc/core.py", "    return a + b", "    return b + a"))\n```<end_code>',
+    "Thought: Check the tests, then submit the patch.\n```python\n"
+    "print(run_tests())\nfinal_answer(get_patch())\n```<end_code>",
+]
+SUBMIT_EMPTY_REPLY = "Thought: Submit.\n```python\nfinal_answer(get_patch())\n```<end_code>"
+
+
+def reply_for(mode: str, body: dict) -> str:
+    """Scripted modes pick their answer from how many steps have happened."""
+    if mode == "solve":
+        return SOLVE_REPLY
+    if mode == "swebench":
+        done = sum(1 for message in body.get("messages", []) if message.get("role") == "assistant")
+        return SWEBENCH_REPLIES[min(done, len(SWEBENCH_REPLIES) - 1)]
+    if mode == "submit-empty":
+        return SUBMIT_EMPTY_REPLY
+    return PROSE_REPLY
+
 
 def build_handler(mode: str):
     class Handler(BaseHTTPRequestHandler):
@@ -51,7 +75,7 @@ def build_handler(mode: str):
                 self.end_headers()
                 self.wfile.write(b"overloaded")
                 return
-            content = SOLVE_REPLY if mode == "solve" else PROSE_REPLY
+            content = reply_for(mode, body)
             answer = {
                 "model": body.get("model"),
                 "choices": [
@@ -75,7 +99,7 @@ def build_handler(mode: str):
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
-    parser.add_argument("--mode", default="solve", choices=["solve", "prose", "slow", "down"])
+    parser.add_argument("--mode", default="solve", choices=["solve", "prose", "slow", "down", "swebench", "submit-empty"])
     args = parser.parse_args()
     HTTPServer(("127.0.0.1", args.port), build_handler(args.mode)).serve_forever()
 
