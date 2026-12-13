@@ -11,12 +11,13 @@ worker is not allowed to do.
 import asyncio
 import concurrent.futures
 import json
+import os
 import shlex
 import threading
 from typing import Any, Dict, List, Optional
 
 from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from mcp.client.stdio import get_default_environment, stdio_client
 
 from agent_smith.mcp_client.schema import ToolSpec, spec_from_tool
 
@@ -28,6 +29,10 @@ except ImportError:  # pragma: no cover - older 1.x
 CONNECT_TIMEOUT_SECONDS = 30
 CALL_TIMEOUT_SECONDS = 120
 CLOSE_TIMEOUT_SECONDS = 10
+#: Variables a tool server may need that the SDK's minimal environment drops.
+#: TESTBED_PATH is how the grader tells SWE-bench tools where the repository is.
+#: Nothing secret is passed: API keys stay in the agent process.
+PASS_THROUGH_ENV = ("TESTBED_PATH",)
 
 
 class MCPError(Exception):
@@ -47,12 +52,19 @@ class MCPBridge:
 
     # ----- connecting -------------------------------------------------
 
-    def connect_stdio(self, command: str) -> "MCPBridge":
-        """Launch `command` as a child process and speak MCP over its pipes."""
+    def connect_stdio(self, command: str, env: Optional[Dict[str, str]] = None) -> "MCPBridge":
+        """Launch `command` as a child process and speak MCP over its pipes.
+
+        Without `env` the SDK passes only a safe minimum (PATH, HOME, ...), so a
+        server that needs a variable such as TESTBED_PATH must be given it here.
+        """
         parts = shlex.split(command)
         if not parts:
             raise MCPError("no MCP command was given")
-        parameters = StdioServerParameters(command=parts[0], args=parts[1:])
+        if env is None:
+            env = get_default_environment()
+            env.update({name: os.environ[name] for name in PASS_THROUGH_ENV if name in os.environ})
+        parameters = StdioServerParameters(command=parts[0], args=parts[1:], env=env)
         return self._connect(lambda: stdio_client(parameters))
 
     def connect_http(self, url: str) -> "MCPBridge":
