@@ -1,0 +1,8 @@
+{
+  "instance_id": "mini__calc-1",
+  "problem_statement": "calc.add should add the right operand first.",
+  "docker_image": "not-used-with-testbed",
+  "eval_script": "echo setup noise\n: '>>>>> Start Test Output'\necho '>>>>> Start Test Output'\npython -m pytest -q tests\necho '>>>>> End Test Output'\n",
+  "hints_text": "",
+  "repo": "example/calc"
+}
