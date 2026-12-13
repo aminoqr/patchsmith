@@ -1,0 +1,4 @@
+task	verdict	iterations	input_tokens	output_tokens	seconds	requests	retries
+sympy__sympy-13480	FAIL	0	0	0	0.3	0	0
+sympy__sympy-14711	FAIL	0	0	0	0.6	0	0
+pydata__xarray-4629	FAIL	0	0	0	0.4	0	0
