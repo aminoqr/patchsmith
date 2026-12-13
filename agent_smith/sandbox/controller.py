@@ -2,7 +2,7 @@
 import json
 import multiprocessing
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Sequence
 import time
 
 from agent_smith.mcp_client.schema import ToolSpec
@@ -53,9 +53,11 @@ def _control_exception(message: dict) -> BaseException:
 class Sandbox:
     """Runs code in a separate worker process that keeps its variables."""
 
-    def __init__(self, config: SandboxConfig, bridge=None):
+    def __init__(self, config: SandboxConfig, bridge=None, hide_tools: Sequence[str] = ()):
         self.config = config
         self._bridge = bridge
+        # Tools the server offers but this run should not see (ablations).
+        self._hidden = frozenset(hide_tools)
         self._tool_specs: Optional[List[ToolSpec]] = None
         self._process = None
         self._connection = None
@@ -68,7 +70,8 @@ class Sandbox:
     def start(self) -> None:
         """Start the worker process, telling it about the MCP tools."""
         if self._bridge is not None and self._tool_specs is None:
-            self._tool_specs = resolve_names(self._bridge.list_tools())
+            offered = [spec for spec in self._bridge.list_tools() if spec.name not in self._hidden]
+            self._tool_specs = resolve_names(offered)
         context = multiprocessing.get_context("spawn")
         self._connection, worker_end = context.Pipe()
         self._process = context.Process(
