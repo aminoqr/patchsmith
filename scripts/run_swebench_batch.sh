@@ -17,7 +17,7 @@ MODEL_ARGS=()
 MOULINETTE="../moulinette"
 OUT_ROOT="benchmarks"
 AGENT_EXTRA=()
-VALIDATE_LOCK="${TMPDIR:-/tmp}/agent-smith-validate.lock"
+VALIDATE_LOCK="${TMPDIR:-/tmp}/patchsmith-validate.lock"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in

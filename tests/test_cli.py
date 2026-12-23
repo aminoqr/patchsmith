@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parent.parent
-COMMAND = [sys.executable, "-m", "agent_smith.sandbox.cli"]
+COMMAND = [sys.executable, "-m", "patchsmith.sandbox.cli"]
 
 
 def run_cli(text, *args, command=None):

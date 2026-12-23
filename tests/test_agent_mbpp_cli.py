@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_smith.models import SolutionOutput
+from patchsmith.models import SolutionOutput
 
 ROOT = Path(__file__).resolve().parent.parent
 TASK = ROOT / "tests" / "fixtures" / "mbpp_sample.json"

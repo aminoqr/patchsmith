@@ -7,8 +7,8 @@ against the task budget, so it stays terse.
 """
 from typing import List
 
-from agent_smith.mcp_client.schema import ToolSpec, render_signature
-from agent_smith.models import SandboxConfig
+from patchsmith.mcp_client.schema import ToolSpec, render_signature
+from patchsmith.models import SandboxConfig
 
 HELPERS = (
     "list_resources()",

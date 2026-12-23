@@ -6,8 +6,8 @@ import ast
 from fnmatch import fnmatchcase
 from typing import List
 
-from agent_smith.sandbox.errors import SandboxSecurityError
-from agent_smith.models import SandboxConfig
+from patchsmith.sandbox.errors import SandboxSecurityError
+from patchsmith.models import SandboxConfig
 
 
 def is_import_allowed(name: str, allowlist: List[str]) -> bool:

@@ -14,7 +14,7 @@ import re
 import shlex
 from typing import List, Optional, Tuple
 
-from agent_smith.swebench.executor import CONTAINER_ROOT, CommandResult
+from patchsmith.swebench.executor import CONTAINER_ROOT, CommandResult
 
 MAX_READ_LINES = 250
 MAX_LINE_CHARS = 400
@@ -25,7 +25,7 @@ COMMAND_TIMEOUT = 120
 MAX_COMMAND_TIMEOUT = 600
 TEST_TIMEOUT = 600
 OUTPUT_CHARS = 6000
-EVAL_SCRIPT_PATH = "/tmp/agent_smith_eval.sh"
+EVAL_SCRIPT_PATH = "/tmp/patchsmith_eval.sh"
 TEST_OUTPUT_START = ">>>>> Start Test Output"
 TEST_OUTPUT_END = ">>>>> End Test Output"
 WARNING_LINE = re.compile(r"\b\w*Warning: ")

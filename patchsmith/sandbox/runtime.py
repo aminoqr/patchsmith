@@ -7,10 +7,10 @@ import traceback
 from dataclasses import dataclass
 from typing import Optional
 from typing import Callable, Optional
-from agent_smith.sandbox.audit import enforcing
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.errors import FinalAnswerSignal, SandboxTimeout
-from agent_smith.sandbox.policy import make_safe_builtins, validate_ast
+from patchsmith.sandbox.audit import enforcing
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.errors import FinalAnswerSignal, SandboxTimeout
+from patchsmith.sandbox.policy import make_safe_builtins, validate_ast
 
 SANDBOX_FILENAME = "<sandbox>"
 

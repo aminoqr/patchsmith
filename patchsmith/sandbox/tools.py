@@ -7,7 +7,7 @@ block: the whole point of a code agent over a JSON tool-calling agent.
 import json
 from typing import Callable, Dict, List
 
-from agent_smith.mcp_client.schema import ToolSpec, argument_names, signature_of
+from patchsmith.mcp_client.schema import ToolSpec, argument_names, signature_of
 
 # Names the sandbox owns; a server is not allowed to take any of them over.
 HELPER_NAMES = ("list_resources", "read_resource", "list_prompts", "get_prompt")

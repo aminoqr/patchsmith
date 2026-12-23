@@ -12,14 +12,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from agent_smith.agent import Agent, SolutionWriter, build_prelude, build_system_prompt  # noqa: E402
-from agent_smith.agent.prompts import build_task_message  # noqa: E402
-from agent_smith.config import ConfigError, load_env_file, load_json_model  # noqa: E402
-from agent_smith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider  # noqa: E402
-from agent_smith.mcp_client.bridge import MCPBridge, MCPError  # noqa: E402
-from agent_smith.models import AgentConfig, MBPPTaskInput, SandboxConfig  # noqa: E402
-from agent_smith.sandbox.controller import Sandbox  # noqa: E402
-from agent_smith.sandbox.manual import build_manual  # noqa: E402
+from patchsmith.agent import Agent, SolutionWriter, build_prelude, build_system_prompt  # noqa: E402
+from patchsmith.agent.prompts import build_task_message  # noqa: E402
+from patchsmith.config import ConfigError, load_env_file, load_json_model  # noqa: E402
+from patchsmith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider  # noqa: E402
+from patchsmith.mcp_client.bridge import MCPBridge, MCPError  # noqa: E402
+from patchsmith.models import AgentConfig, MBPPTaskInput, SandboxConfig  # noqa: E402
+from patchsmith.sandbox.controller import Sandbox  # noqa: E402
+from patchsmith.sandbox.manual import build_manual  # noqa: E402
 
 
 def main(argv=None) -> int:

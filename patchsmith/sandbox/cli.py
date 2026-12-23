@@ -4,10 +4,10 @@ import codeop
 import sys
 from typing import List, Optional
 
-from agent_smith.config import ConfigError, load_json_model
-from agent_smith.mcp_client.bridge import MCPBridge, MCPError
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.controller import ExecutionResult, Sandbox
+from patchsmith.config import ConfigError, load_json_model
+from patchsmith.mcp_client.bridge import MCPBridge, MCPError
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.controller import ExecutionResult, Sandbox
 
 PROMPT = ">>> "
 CONTINUATION = "... "
@@ -17,7 +17,7 @@ def _parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     """Describe the command line the subject asks for."""
     parser = argparse.ArgumentParser(
         prog="sandbox",
-        description="Run Python code inside the Agent Smith sandbox.",
+        description="Run Python code inside the Patchsmith sandbox.",
     )
     parser.add_argument(
         "config",

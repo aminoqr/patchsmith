@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import get_default_environment, stdio_client
 
-from agent_smith.mcp_client.schema import ToolSpec, spec_from_tool
+from patchsmith.mcp_client.schema import ToolSpec, spec_from_tool
 
 try:  # the SDK renamed this helper during the 1.x line
     from mcp.client.streamable_http import streamable_http_client as _http_client

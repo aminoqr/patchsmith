@@ -20,15 +20,15 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
-from agent_smith.agent import Agent, SolutionWriter, build_prelude, build_system_prompt
-from agent_smith.agent.output import build_solution
-from agent_smith.agent.prompts import build_task_message
-from agent_smith.config import ConfigError, load_env_file, load_json_model
-from agent_smith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider
-from agent_smith.mcp_client.bridge import MCPBridge, MCPError
-from agent_smith.models import AgentConfig, MBPPTaskInput, SandboxConfig
-from agent_smith.sandbox.controller import Sandbox
-from agent_smith.sandbox.manual import build_manual
+from patchsmith.agent import Agent, SolutionWriter, build_prelude, build_system_prompt
+from patchsmith.agent.output import build_solution
+from patchsmith.agent.prompts import build_task_message
+from patchsmith.config import ConfigError, load_env_file, load_json_model
+from patchsmith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider
+from patchsmith.mcp_client.bridge import MCPBridge, MCPError
+from patchsmith.models import AgentConfig, MBPPTaskInput, SandboxConfig
+from patchsmith.sandbox.controller import Sandbox
+from patchsmith.sandbox.manual import build_manual
 
 DEFAULT_MCP_COMMAND = "python mcp_tools_mbpp.py"
 

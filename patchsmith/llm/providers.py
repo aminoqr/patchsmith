@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent_smith.config import ConfigError, load_json_model
+from patchsmith.config import ConfigError, load_json_model
 
 DEFAULT_PROVIDERS_PATH = "configs/providers.json"
 

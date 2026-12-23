@@ -8,8 +8,8 @@ checked *before* a call, with an estimate, because afterwards it is too late.
 import time
 from typing import Callable, Optional
 
-from agent_smith.llm.base import LLMResponse, estimate_tokens
-from agent_smith.models import AgentConfig
+from patchsmith.llm.base import LLMResponse, estimate_tokens
+from patchsmith.models import AgentConfig
 
 #: Below this, an answer cannot hold a solution plus a `final_answer` call.
 MINIMUM_USEFUL_OUTPUT_TOKENS = 64

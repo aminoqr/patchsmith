@@ -1,8 +1,8 @@
 """Security tests: things the sandbox must refuse, whatever route the code takes."""
 import pytest
 
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.controller import Sandbox
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.controller import Sandbox
 
 
 @pytest.fixture

@@ -9,7 +9,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 import mcp_tools_mbpp
-from agent_smith.models import SandboxConfig
+from patchsmith.models import SandboxConfig
 
 ROOT = Path(__file__).parent.parent
 GOOD = "def add(a, b): return a + b"

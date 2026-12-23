@@ -1,9 +1,9 @@
 """Tests for the sandbox policy rules."""
 import pytest
 
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.errors import SandboxSecurityError
-from agent_smith.sandbox.policy import (
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.errors import SandboxSecurityError
+from patchsmith.sandbox.policy import (
     is_import_allowed,
     make_guarded_import,
     make_safe_builtins,

@@ -17,8 +17,8 @@ from typing import Callable, List, Optional, Sequence
 
 import httpx
 
-from agent_smith.llm.base import ChatMessage, LLMError, LLMResponse, estimate_tokens
-from agent_smith.llm.keys import KeyPool, KeyState
+from patchsmith.llm.base import ChatMessage, LLMError, LLMResponse, estimate_tokens
+from patchsmith.llm.keys import KeyPool, KeyState
 
 RETRYABLE_STATUSES = frozenset({408, 409, 425, 500, 502, 503, 504, 529})
 

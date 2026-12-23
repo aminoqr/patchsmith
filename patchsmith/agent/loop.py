@@ -12,12 +12,12 @@ import time
 from datetime import datetime
 from typing import Callable, List, Optional, Sequence
 
-from agent_smith.agent.budget import Budget
-from agent_smith.agent.extraction import extract
-from agent_smith.agent.output import SolutionWriter, build_solution
-from agent_smith.agent.prompts import REPEATED_CODE_FEEDBACK, build_observation
-from agent_smith.llm.base import ChatMessage, LLMError, LLMResponse
-from agent_smith.models import AgentConfig, SolutionOutput, StepMetrics
+from patchsmith.agent.budget import Budget
+from patchsmith.agent.extraction import extract
+from patchsmith.agent.output import SolutionWriter, build_solution
+from patchsmith.agent.prompts import REPEATED_CODE_FEEDBACK, build_observation
+from patchsmith.llm.base import ChatMessage, LLMError, LLMResponse
+from patchsmith.models import AgentConfig, SolutionOutput, StepMetrics
 
 #: What we put in the conversation when a provider returns an empty answer.
 #: `StepMetrics.llm_output` keeps the real (empty) text; this is only so the

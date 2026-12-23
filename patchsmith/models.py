@@ -1,4 +1,4 @@
-"""Data models for Agent Smith.
+"""Data models for Patchsmith.
 
 The grader's schema lives in models_public.py, copied unchanged from the
 moulinette. This module re-exports it and overrides one thing: the default
@@ -10,9 +10,9 @@ from pydantic import ConfigDict, Field
 
 from pydantic import BaseModel
 
-from agent_smith.models_public import MBPPTaskInput
-from agent_smith.models_public import SandboxConfig as _SandboxConfigBase
-from agent_smith.models_public import SolutionOutput, StepMetrics, SWEBenchTaskInput
+from patchsmith.models_public import MBPPTaskInput
+from patchsmith.models_public import SandboxConfig as _SandboxConfigBase
+from patchsmith.models_public import SolutionOutput, StepMetrics, SWEBenchTaskInput
 
 
 class SandboxConfig(_SandboxConfigBase):

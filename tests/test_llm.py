@@ -9,8 +9,8 @@ import json
 import httpx
 import pytest
 
-from agent_smith.config import ConfigError, load_env_file
-from agent_smith.llm import (
+from patchsmith.config import ConfigError, load_env_file
+from patchsmith.llm import (
     AllKeysExhausted,
     ChatMessage,
     FakeLLM,
@@ -23,8 +23,8 @@ from agent_smith.llm import (
     mask,
     resolve_provider,
 )
-from agent_smith.llm.keys import KeyState
-from agent_smith.llm.openai_compat import RetryPolicy
+from patchsmith.llm.keys import KeyState
+from patchsmith.llm.openai_compat import RetryPolicy
 
 URL = "https://example.test/v1"
 KEY_1 = "not-a-real-key-first-0001"
@@ -515,7 +515,7 @@ def test_chat_messages_reject_an_unknown_role():
 
 
 def _provider(key_env_vars):
-    from agent_smith.llm import ProviderConfig
+    from patchsmith.llm import ProviderConfig
 
     return ProviderConfig(name="p", base_url="https://p.test/v1", key_env_vars=key_env_vars)
 

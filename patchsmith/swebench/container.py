@@ -13,8 +13,8 @@ import subprocess
 import uuid
 from typing import Callable, List, Optional
 
-LABEL = "agent-smith"
-PID_LABEL = "agent-smith.pid"
+LABEL = "patchsmith"
+PID_LABEL = "patchsmith.pid"
 PULL_TIMEOUT = 1800
 
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -60,7 +60,7 @@ class TaskContainer:
             if pulled.returncode != 0:
                 raise ContainerError(f"could not pull {self.image}: {pulled.stderr.strip()[-300:]}")
         safe_id = re.sub(r"[^a-zA-Z0-9_.-]", "-", self.task_id)[:60]
-        name = f"agent-smith-{safe_id}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
+        name = f"patchsmith-{safe_id}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
         started = self._docker(
             "run", "-d", "--name", name,
             "--label", f"{LABEL}=1", "--label", f"{PID_LABEL}={os.getpid()}",

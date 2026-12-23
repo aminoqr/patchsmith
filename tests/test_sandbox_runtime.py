@@ -1,8 +1,8 @@
 """Tests for running code in the sandbox namespace."""
 import pytest
 
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.runtime import execute, new_namespace
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.runtime import execute, new_namespace
 
 
 @pytest.fixture

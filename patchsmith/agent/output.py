@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import List, Optional, Sequence
 
-from agent_smith.models import SolutionOutput, StepMetrics
+from patchsmith.models import SolutionOutput, StepMetrics
 
 
 def build_solution(
