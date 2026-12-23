@@ -8,7 +8,7 @@ those tests slow, flaky and quota-bound. `FakeLLM` satisfies the same
 import itertools
 from typing import List, Optional, Sequence, Union
 
-from agent_smith.llm.base import ChatMessage, LLMError, LLMResponse, estimate_tokens
+from patchsmith.llm.base import ChatMessage, LLMError, LLMResponse, estimate_tokens
 
 
 class FakeLLM:

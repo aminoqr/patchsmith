@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_smith.config import ConfigError, load_json_model
-from agent_smith.models import SandboxConfig
+from patchsmith.config import ConfigError, load_json_model
+from patchsmith.models import SandboxConfig
 
 ROOT = Path(__file__).parent.parent
 FIXTURES = Path(__file__).parent / "fixtures"

@@ -15,9 +15,9 @@ from typing import List
 
 from mcp.server.fastmcp import FastMCP
 
-from agent_smith.config import load_json_model
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.controller import ExecutionResult, Sandbox
+from patchsmith.config import load_json_model
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.controller import ExecutionResult, Sandbox
 
 DEFAULT_CONFIG_PATH = Path(__file__).parent / "sandbox_template.json"
 DEFAULT_TEST_TIMEOUT_SECONDS = 5
@@ -43,7 +43,7 @@ def _build_config(path, timeout_seconds: int) -> SandboxConfig:
 SANDBOX_CONFIG = _build_config(DEFAULT_CONFIG_PATH, DEFAULT_TEST_TIMEOUT_SECONDS)
 
 mcp = FastMCP(
-    "agent-smith-mbpp",
+    "patchsmith-mbpp",
     instructions="Tools for solving MBPP tasks: run candidate code against assertions.",
 )
 

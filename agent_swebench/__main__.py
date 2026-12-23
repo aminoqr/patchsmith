@@ -21,18 +21,18 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
-from agent_smith.agent import Agent, SolutionWriter
-from agent_smith.agent.output import build_solution
-from agent_smith.agent.prompts import build_swebench_system_prompt, build_swebench_task_message
-from agent_smith.config import ConfigError, load_env_file, load_json_model
-from agent_smith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider
-from agent_smith.mcp_client.bridge import MCPBridge, MCPError
-from agent_smith.models import AgentConfig, SandboxConfig, SolutionOutput, SWEBenchTaskInput
-from agent_smith.sandbox.controller import Sandbox
-from agent_smith.sandbox.manual import build_manual
-from agent_smith.swebench.container import ContainerError, TaskContainer
-from agent_smith.swebench.executor import DockerExecutor, ExecutorError, LocalExecutor
-from agent_smith.swebench.tools import Toolbox
+from patchsmith.agent import Agent, SolutionWriter
+from patchsmith.agent.output import build_solution
+from patchsmith.agent.prompts import build_swebench_system_prompt, build_swebench_task_message
+from patchsmith.config import ConfigError, load_env_file, load_json_model
+from patchsmith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider
+from patchsmith.mcp_client.bridge import MCPBridge, MCPError
+from patchsmith.models import AgentConfig, SandboxConfig, SolutionOutput, SWEBenchTaskInput
+from patchsmith.sandbox.controller import Sandbox
+from patchsmith.sandbox.manual import build_manual
+from patchsmith.swebench.container import ContainerError, TaskContainer
+from patchsmith.swebench.executor import DockerExecutor, ExecutorError, LocalExecutor
+from patchsmith.swebench.tools import Toolbox
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TOOL_SERVER = PROJECT_ROOT / "mcp_tools_swebench.py"

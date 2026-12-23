@@ -9,7 +9,7 @@ import os
 import sys
 from typing import List
 
-from agent_smith.sandbox.policy import is_path_allowed
+from patchsmith.sandbox.policy import is_path_allowed
 
 BLOCKED_EVENTS = frozenset({
     "subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn",

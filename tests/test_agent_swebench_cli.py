@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_smith.mcp_client.bridge import MCPBridge
-from agent_smith.models import SolutionOutput
+from patchsmith.mcp_client.bridge import MCPBridge
+from patchsmith.models import SolutionOutput
 from test_agent_mbpp_cli import KEY_VARIABLE, ScriptedProvider
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -130,7 +130,7 @@ def test_testbed_path_reaches_the_server_without_leaking_other_variables(repo, m
 
 
 def test_the_container_prompt_still_names_testbed():
-    from agent_smith.agent.prompts import build_swebench_system_prompt
+    from patchsmith.agent.prompts import build_swebench_system_prompt
 
     prompt = build_swebench_system_prompt("MANUAL", 30)
     assert "real repository at /testbed." in prompt

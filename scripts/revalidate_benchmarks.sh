@@ -26,7 +26,7 @@ for summary in benchmarks/*/summary.tsv; do
             (
                 flock 9
                 cd "$MOULINETTE" && uv run moulinette_eval validate swebench "$CACHE/$task.json" "$solution"
-            ) 9>"${TMPDIR:-/tmp}/agent-smith-validate.lock" >"$log" 2>&1
+            ) 9>"${TMPDIR:-/tmp}/patchsmith-validate.lock" >"$log" 2>&1
             if grep -qE "Overall:? *(PASS|PASSED)" "$log"; then
                 new="PASS"
             else

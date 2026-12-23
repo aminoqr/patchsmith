@@ -19,11 +19,11 @@ from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
 
-from agent_smith.swebench.executor import DockerExecutor, LocalExecutor
-from agent_smith.swebench.tools import Toolbox
+from patchsmith.swebench.executor import DockerExecutor, LocalExecutor
+from patchsmith.swebench.tools import Toolbox
 
 mcp = FastMCP(
-    "agent-smith-swebench",
+    "patchsmith-swebench",
     instructions="Tools for fixing a GitHub issue in the repository at /testbed.",
 )
 

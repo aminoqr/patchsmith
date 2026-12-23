@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from agent_smith.swebench.container import LABEL, PID_LABEL, ContainerError, TaskContainer
+from patchsmith.swebench.container import LABEL, PID_LABEL, ContainerError, TaskContainer
 
 
 class FakeDocker:

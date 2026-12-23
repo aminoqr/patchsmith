@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from agent_smith.agent import Agent, Budget, SolutionWriter, build_observation
-from agent_smith.agent.prompts import build_prelude, build_system_prompt, build_task_message
-from agent_smith.config import ConfigError, load_json_model
-from agent_smith.llm.base import LLMError, LLMResponse
-from agent_smith.llm.fake import FakeLLM
-from agent_smith.models import AgentConfig, MBPPTaskInput, SolutionOutput
-from agent_smith.sandbox.controller import ExecutionResult
+from patchsmith.agent import Agent, Budget, SolutionWriter, build_observation
+from patchsmith.agent.prompts import build_prelude, build_system_prompt, build_task_message
+from patchsmith.config import ConfigError, load_json_model
+from patchsmith.llm.base import LLMError, LLMResponse
+from patchsmith.llm.fake import FakeLLM
+from patchsmith.models import AgentConfig, MBPPTaskInput, SolutionOutput
+from patchsmith.sandbox.controller import ExecutionResult
 
 SAMPLE = Path("tests/fixtures/mbpp_sample.json")
 SOLUTION = "def add(a, b):\n    return a + b"
@@ -370,7 +370,7 @@ def test_the_system_prompt_holds_the_format_the_rules_and_the_manual():
 
 
 def test_the_system_prompt_stays_small_enough_to_afford():
-    from agent_smith.llm.base import estimate_tokens
+    from patchsmith.llm.base import estimate_tokens
 
     prompt = build_system_prompt("Tools:\n  run_tests(code: str, test_list: list)\n")
     assert estimate_tokens(prompt) < 500
@@ -417,10 +417,10 @@ def test_a_typo_in_the_agent_config_is_an_error(tmp_path):
 
 def test_a_scripted_model_solves_a_task_through_the_real_sandbox(tmp_path):
     """No stubs below the LLM: real worker process, real MCP server, real tools."""
-    from agent_smith.mcp_client.bridge import MCPBridge
-    from agent_smith.models import SandboxConfig
-    from agent_smith.sandbox.controller import Sandbox
-    from agent_smith.sandbox.manual import build_manual
+    from patchsmith.mcp_client.bridge import MCPBridge
+    from patchsmith.models import SandboxConfig
+    from patchsmith.sandbox.controller import Sandbox
+    from patchsmith.sandbox.manual import build_manual
 
     task = MBPPTaskInput.model_validate_json(SAMPLE.read_text())
     answer = (
@@ -488,8 +488,8 @@ def test_a_model_stuck_on_one_answer_is_stopped_early(tmp_path):
 
 
 def test_old_steps_are_shortened_but_the_recent_ones_and_the_task_are_not():
-    from agent_smith.agent.loop import trim_observations
-    from agent_smith.llm.base import ChatMessage
+    from patchsmith.agent.loop import trim_observations
+    from patchsmith.llm.base import ChatMessage
 
     messages = [ChatMessage("system", "S" * 50), ChatMessage("user", "T" * 50)]
     for step in range(4):

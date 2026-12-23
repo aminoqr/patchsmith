@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from typing import List, Optional, Sequence
 import time
 
-from agent_smith.mcp_client.schema import ToolSpec
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.protocol import decode, encode
-from agent_smith.sandbox.tools import resolve_names
-from agent_smith.sandbox.worker import worker_main
+from patchsmith.mcp_client.schema import ToolSpec
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.protocol import decode, encode
+from patchsmith.sandbox.tools import resolve_names
+from patchsmith.sandbox.worker import worker_main
 
 HARD_KILL_GRACE_SECONDS = 2
 MAX_OUTPUT_CHARS = 10_000

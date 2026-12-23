@@ -10,9 +10,9 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from agent_smith.config import ConfigError
-from agent_smith.llm.base import AllKeysExhausted
-from agent_smith.llm.providers import ProviderConfig
+from patchsmith.config import ConfigError
+from patchsmith.llm.base import AllKeysExhausted
+from patchsmith.llm.providers import ProviderConfig
 
 DEFAULT_COOLDOWN_SECONDS = 20.0
 

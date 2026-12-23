@@ -1,5 +1,5 @@
 """Tests for the controller/worker message format."""
-from agent_smith.sandbox.protocol import decode, encode
+from patchsmith.sandbox.protocol import decode, encode
 
 
 def test_round_trip():

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_smith.swebench.executor import LocalExecutor
-from agent_smith.swebench.tools import Toolbox, summarize_tests
+from patchsmith.swebench.executor import LocalExecutor
+from patchsmith.swebench.tools import Toolbox, summarize_tests
 
 MINI_REPO = Path(__file__).parent / "fixtures" / "mini_repo"
 

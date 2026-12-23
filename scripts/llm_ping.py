@@ -18,8 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from agent_smith.config import ConfigError, load_env_file  # noqa: E402
-from agent_smith.llm import (  # noqa: E402
+from patchsmith.config import ConfigError, load_env_file  # noqa: E402
+from patchsmith.llm import (  # noqa: E402
     ChatMessage,
     KeyPool,
     LLMError,
@@ -28,8 +28,8 @@ from agent_smith.llm import (  # noqa: E402
     load_providers,
     resolve_provider,
 )
-from agent_smith.llm.keys import all_keys  # noqa: E402
-from agent_smith.llm.openai_compat import RetryPolicy  # noqa: E402
+from patchsmith.llm.keys import all_keys  # noqa: E402
+from patchsmith.llm.openai_compat import RetryPolicy  # noqa: E402
 
 DEFAULT_PROMPT = "Reply with exactly: pong"
 

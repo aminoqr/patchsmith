@@ -4,12 +4,12 @@ import os
 import resource
 import signal
 
-from agent_smith.mcp_client.schema import ToolSpec
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox import audit, tools
-from agent_smith.sandbox.errors import ToolError
-from agent_smith.sandbox.protocol import decode, encode
-from agent_smith.sandbox.runtime import execute, new_namespace, timer_paused
+from patchsmith.mcp_client.schema import ToolSpec
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox import audit, tools
+from patchsmith.sandbox.errors import ToolError
+from patchsmith.sandbox.protocol import decode, encode
+from patchsmith.sandbox.runtime import execute, new_namespace, timer_paused
 
 
 def _limit_memory(megabytes: int) -> None:

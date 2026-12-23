@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from agent_smith.mcp_client.bridge import MCPBridge, MCPError
-from agent_smith.mcp_client.schema import ToolSpec, render_signature, signature_of
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.controller import Sandbox, truncate
-from agent_smith.sandbox.manual import build_manual
-from agent_smith.sandbox.tools import resolve_names
+from patchsmith.mcp_client.bridge import MCPBridge, MCPError
+from patchsmith.mcp_client.schema import ToolSpec, render_signature, signature_of
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.controller import Sandbox, truncate
+from patchsmith.sandbox.manual import build_manual
+from patchsmith.sandbox.tools import resolve_names
 
 ROOT = Path(__file__).parent.parent
 DUMMY = f"{sys.executable} {ROOT / 'tests' / 'fixtures' / 'dummy_server.py'}"

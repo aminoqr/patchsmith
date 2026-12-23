@@ -9,8 +9,8 @@ import ast
 
 import pytest
 
-from agent_smith.agent import extract
-from agent_smith.agent.extraction import ExtractionResult
+from patchsmith.agent import extract
+from patchsmith.agent.extraction import ExtractionResult
 
 TOOLS = ("run_tests", "final_answer")
 

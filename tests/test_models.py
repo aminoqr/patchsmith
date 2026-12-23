@@ -2,7 +2,7 @@
 import pytest
 from pydantic import ValidationError
 
-from agent_smith.models import SandboxConfig, SolutionOutput, StepMetrics
+from patchsmith.models import SandboxConfig, SolutionOutput, StepMetrics
 
 
 def make_solution(**overrides) -> SolutionOutput:

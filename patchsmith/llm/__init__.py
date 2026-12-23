@@ -1,15 +1,15 @@
 """LLM provider layer: one abstraction, many OpenAI-compatible providers."""
-from agent_smith.llm.base import (
+from patchsmith.llm.base import (
     AllKeysExhausted,
     ChatMessage,
     LLMClient,
     LLMError,
     LLMResponse,
 )
-from agent_smith.llm.fake import FakeLLM
-from agent_smith.llm.keys import KeyPool, KeyState, mask
-from agent_smith.llm.openai_compat import OpenAICompatibleClient, RetryPolicy
-from agent_smith.llm.providers import ProviderConfig, ProvidersFile, load_providers, resolve_provider
+from patchsmith.llm.fake import FakeLLM
+from patchsmith.llm.keys import KeyPool, KeyState, mask
+from patchsmith.llm.openai_compat import OpenAICompatibleClient, RetryPolicy
+from patchsmith.llm.providers import ProviderConfig, ProvidersFile, load_providers, resolve_provider
 
 __all__ = [
     "AllKeysExhausted",

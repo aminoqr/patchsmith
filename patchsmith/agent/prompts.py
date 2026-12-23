@@ -7,8 +7,8 @@ terse: format, rules, one worked example, then the generated manual.
 """
 from typing import Sequence
 
-from agent_smith.models import MBPPTaskInput, SWEBenchTaskInput
-from agent_smith.sandbox.controller import ExecutionResult, truncate
+from patchsmith.models import MBPPTaskInput, SWEBenchTaskInput
+from patchsmith.sandbox.controller import ExecutionResult, truncate
 
 SYSTEM_TEMPLATE = """You are a Python coding agent. You solve one task per session, by writing code.
 

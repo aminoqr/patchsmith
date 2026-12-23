@@ -5,10 +5,10 @@ Usage: uv run python scripts/extraction_probe.py
 Proof that the conversion is not just string shaping: every format ends up
 calling the same MCP tool inside the sandbox and getting the same answer.
 """
-from agent_smith.agent import extract
-from agent_smith.mcp_client.bridge import MCPBridge
-from agent_smith.models import SandboxConfig
-from agent_smith.sandbox.controller import Sandbox
+from patchsmith.agent import extract
+from patchsmith.mcp_client.bridge import MCPBridge
+from patchsmith.models import SandboxConfig
+from patchsmith.sandbox.controller import Sandbox
 
 SOLUTION = "def add(a, b): return a + b"
 TESTS = ["assert add(1, 2) == 3"]
