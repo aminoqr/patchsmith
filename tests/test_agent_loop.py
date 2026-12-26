@@ -161,6 +161,12 @@ def test_long_output_is_truncated_with_a_marker():
     assert len(observation) < 700
 
 
+def test_an_unprinted_value_gets_the_same_limit_as_printed_output():
+    whole = build_observation(ExecutionResult(value="x" * 900), [], 1000)
+    assert whole == "Observation:\nValue: " + "x" * 900
+    assert "output truncated" in build_observation(ExecutionResult(value="x" * 1100), [], 1000)
+
+
 def test_extraction_notes_reach_the_model(tmp_path):
     llm = FakeLLM(["Thought: go\n```python\nfinal_answer('x')"])  # unclosed fence
     sandbox = StubSandbox(ExecutionResult(final_answer="x"))

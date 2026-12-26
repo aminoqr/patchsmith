@@ -1,0 +1,8 @@
+{
+  "instance_id": "example__durations-1",
+  "problem_statement": "format_duration loses time\n\n>>> format_duration(3600)\n'60m'\n\nI expected '1h'. One second is worse: format_duration(1) returns an empty string, and format_duration(61) returns '1m'. 5405 is fine ('1h30m5s').",
+  "docker_image": "not-used-with-testbed",
+  "eval_script": "echo '>>>>> Start Test Output'\npython -m pytest -q -p no:cacheprovider tests\necho '>>>>> End Test Output'\n",
+  "hints_text": "",
+  "repo": "example/durations"
+}

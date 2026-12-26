@@ -7,7 +7,8 @@ Modes:
   prose  a reply with no code block, forever (exercises the feedback path)
   slow   sleeps, so a run can be interrupted while waiting on the provider
   down   always answers 500, to exercise retries and the error path
-  swebench  fixes tests/fixtures/mini_repo in three steps (find, edit, submit)
+  swebench  fixes examples/durations_repo in three steps (find, edit, submit)
+  retyped-patch  same fix, but get_patch() is not printed and a wrong diff is typed by hand
   submit-empty  calls final_answer(get_patch()) without editing anything
 """
 import argparse
@@ -41,12 +42,25 @@ SOLVE_REPLY = (
 PROSE_REPLY = "I would solve this with a loop, but I am not going to write any code right now."
 
 SWEBENCH_REPLIES = [
-    "Thought: Find where add is defined.\n```python\n"
-    'print(search_function_or_class_definition_in_code("add"))\n```<end_code>',
-    "Thought: Make add commutative-safe by adding the right operand first.\n```python\n"
-    'print(edit_file("calc/core.py", "    return a + b", "    return b + a"))\n```<end_code>',
+    "Thought: Find where format_duration is defined.\n```python\n"
+    'print(search_function_or_class_definition_in_code("format_duration"))\n```<end_code>',
+    "Thought: A value equal to the unit is skipped, so compare with >=.\n```python\n"
+    'print(edit_file("durations/core.py", "if seconds > size:", "if seconds >= size:"))\n```<end_code>',
     "Thought: Check the tests, then submit the patch.\n```python\n"
     "print(run_tests())\nfinal_answer(get_patch())\n```<end_code>",
+]
+#: A diff that applies cleanly and changes nothing: the fixed line is typed back unfixed.
+WRONG_DIFF = """diff --git a/durations/core.py b/durations/core.py
+--- a/durations/core.py
++++ b/durations/core.py
+@@ -13,1 +13,1 @@ def format_duration(seconds):
+-        if seconds > size:
++        if seconds > size:
+"""
+RETYPED_PATCH_REPLIES = [
+    SWEBENCH_REPLIES[1],
+    "Thought: Look at the patch.\n```python\nget_patch()\n```<end_code>",
+    f"Thought: Submit it.\n```python\nfinal_answer({WRONG_DIFF!r})\n```<end_code>",
 ]
 SUBMIT_EMPTY_REPLY = "Thought: Submit.\n```python\nfinal_answer(get_patch())\n```<end_code>"
 
@@ -55,9 +69,10 @@ def reply_for(mode: str, body: dict) -> str:
     """Scripted modes pick their answer from how many steps have happened."""
     if mode == "solve":
         return SOLVE_REPLY
-    if mode == "swebench":
+    if mode in ("swebench", "retyped-patch"):
+        replies = SWEBENCH_REPLIES if mode == "swebench" else RETYPED_PATCH_REPLIES
         done = sum(1 for message in body.get("messages", []) if message.get("role") == "assistant")
-        return SWEBENCH_REPLIES[min(done, len(SWEBENCH_REPLIES) - 1)]
+        return replies[min(done, len(replies) - 1)]
     if mode == "submit-empty":
         return SUBMIT_EMPTY_REPLY
     return PROSE_REPLY
@@ -99,7 +114,7 @@ def build_handler(mode: str):
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
-    parser.add_argument("--mode", default="solve", choices=["solve", "prose", "slow", "down", "swebench", "submit-empty"])
+    parser.add_argument("--mode", default="solve", choices=["solve", "prose", "slow", "down", "swebench", "retyped-patch", "submit-empty"])
     args = parser.parse_args()
     HTTPServer(("127.0.0.1", args.port), build_handler(args.mode)).serve_forever()
 

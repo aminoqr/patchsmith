@@ -86,16 +86,17 @@ def build_observation(outcome: ExecutionResult, notes: Sequence[str], limit: int
 
     One message, always in the same shape, and always honest about what
     happened: printed output, the error if any, the value of the last
-    expression, and anything we had to fix up while reading the answer. The
-    subject requires each of those cases to be visible; a silent failure turns
-    into a hallucinated observation on the next step.
+    expression, and anything we had to fix up while reading the answer. A
+    silent failure turns into a hallucinated observation on the next step.
     """
     parts = []
     stdout = (outcome.stdout or "").strip()
     if stdout:
         parts.append(truncate(stdout, limit))
     if outcome.value is not None:
-        parts.append(f"Value: {truncate(outcome.value, 200)}")
+        # Same limit as printed output. Models often call a tool without print();
+        # a shorter cut here once made one retype a diff from memory, wrongly.
+        parts.append(f"Value: {truncate(outcome.value, limit)}")
     if outcome.error:
         parts.append(f"Error: {truncate(outcome.error, limit)}")
     if not parts:

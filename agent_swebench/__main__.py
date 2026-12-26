@@ -134,18 +134,18 @@ def check_patch(answer: str) -> Optional[str]:
 def _with_patch(solution: SolutionOutput, toolbox: Optional[Toolbox]) -> SolutionOutput:
     """Make sure the submitted solution is the repository's diff.
 
-    * The model submitted a real patch: keep it untouched.
-    * It ran out of budget, or submitted something that is not a diff: submit
-      the repository's current diff instead, and say so in `error`. `success`
-      stays what the agent claimed; the grader judges the patch itself.
+    * The model submitted exactly that diff, or never edited the repository:
+      keep its answer.
+    * It submitted something else, or ran out of budget: submit the diff and say
+      so in `error`. The tests ran against the repository, not against text the
+      model typed into final_answer(). `success` stays what the agent claimed;
+      the grader judges the patch itself.
     """
-    if solution.success and all(marker in solution.solution for marker in PATCH_MARKERS):
-        return solution
     patch = _current_patch(toolbox)
-    if not patch:
+    if not patch or (solution.success and solution.solution.strip() == patch.strip()):
         return solution
     note = (
-        "final_answer() did not receive a patch, so the repository diff was submitted"
+        "the submitted text was not the repository's diff, so the repository diff was submitted instead"
         if solution.success
         else "the repository diff at that point was submitted as a best-effort patch"
     )
@@ -174,7 +174,7 @@ def _salvage(output: str, writer: SolutionWriter, toolbox: Optional[Toolbox]) ->
 
 def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m agent_swebench", description="Solve one SWE-bench task.")
-    parser.add_argument("--task-file", required=True, help="SWEBenchTaskInput JSON from the moulinette")
+    parser.add_argument("--task-file", required=True, help="task JSON (see scripts/fetch_swebench_task.py)")
     parser.add_argument("--output", required=True, help="where to write solution.json")
     parser.add_argument("--model-name", default=None, help="default: the provider's first model")
     parser.add_argument("--provider-url", default=None, help="default: the first provider in providers.json")
