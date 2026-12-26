@@ -3,8 +3,8 @@
     uv run python scripts/run_one.py --task-file tests/fixtures/mbpp_sample.json \
         --output ../cache/sample_solution.json --provider groq --verbose
 
-This is the shape `python -m agent_mbpp` will have in M8; keeping it a script
-first means the loop can be driven end to end before the CLI exists.
+A smaller version of `python -m agent_mbpp` for debugging the loop: it picks a
+provider by name and prints each step.
 """
 import argparse
 import sys

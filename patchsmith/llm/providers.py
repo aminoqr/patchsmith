@@ -16,7 +16,7 @@ DEFAULT_PROVIDERS_PATH = "configs/providers.json"
 
 
 class ProviderConfig(BaseModel):
-    """One provider. Ours, not the grader's, so unknown fields are an error."""
+    """One provider. Unknown fields are an error, so typos are caught."""
 
     model_config = ConfigDict(extra="forbid")
 

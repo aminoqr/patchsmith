@@ -118,7 +118,7 @@ def test_list_files_reports_no_match(tools):
 
 # ----- search_code ------------------------------------------------------------
 
-def test_search_code_uses_the_subject_format(tools, repo):
+def test_search_code_prints_path_line_and_content(tools, repo):
     out = tools.search_code("def add", "*.py")
     assert out == f"{repo}/calc/core.py:4 def add(a, b):"
 

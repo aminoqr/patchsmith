@@ -1,7 +1,6 @@
 """Rotating several API keys of one provider, because free tiers are small.
 
-The subject makes multi-key support mandatory: one key runs out of quota long
-before a benchmark run is done. This pool knows three things about a key: it is
+One free key runs out of quota long before a benchmark run is done. This pool knows three things about a key: it is
 usable, it is cooling down after a 429, or it is dead (401/403). Nothing here
 makes HTTP calls, so every branch is testable with a fake clock.
 """

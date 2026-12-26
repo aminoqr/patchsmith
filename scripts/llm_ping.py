@@ -4,8 +4,7 @@ One provider:
 
     uv run python scripts/llm_ping.py --provider groq --verbose
 
-Every provider that has a key set, which is the M6 check ("works against two
-different providers"):
+Every provider that has a key set:
 
     uv run python scripts/llm_ping.py --all
 
@@ -74,10 +73,10 @@ def main(argv=None) -> int:
     working = sum(1 for outcome in results if outcome["ok"])
     print()
     if working >= 2:
-        print(f"{working} providers answered. The M6 check wants at least two: satisfied.")
+        print(f"{working} providers answered.")
         return 0
     print(
-        f"only {working} provider(s) answered. The M6 check wants at least two, so add keys "
+        f"only {working} provider(s) answered. Two or more give the agent a fallback, so add keys "
         f"for another provider (see .env.example) or pick a model the provider still serves.",
         file=sys.stderr,
     )

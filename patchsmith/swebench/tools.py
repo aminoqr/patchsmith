@@ -2,7 +2,7 @@
 
 The MCP server (`mcp_tools_swebench.py`) is a thin wrapper around this class.
 Keeping the logic here means it is tested as ordinary Python, and every output
-format the subject fixes (`N: line`, `/abs/path:line content`) lives in one file.
+format the prompt relies on (`N: line`, `/abs/path:line content`) lives in one file.
 
 Every method returns text, including on failure ("Error: ..."). A tool that
 raised would abort the rest of the model's code block, and a block often calls
@@ -84,8 +84,8 @@ class Toolbox:
     def resolve(self, path: Optional[str]) -> str:
         """Map `/testbed/x`, `<root>/x` or `x` to an absolute path in the repo.
 
-        Anything that would leave the repository is refused: the subject forbids
-        touching resources outside the task, and a `..` slip is the usual way.
+        Anything that would leave the repository is refused: a task
+        must not touch anything else, and a `..` slip is the usual way.
         """
         raw = (path or ".").strip() or "."
         for prefix in (self.root, CONTAINER_ROOT):

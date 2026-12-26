@@ -6,7 +6,7 @@ back to the model as words it can act on, and the trace we write has to be
 truthful enough that a reviewer can replay what happened.
 
 It knows nothing about MBPP. It is handed a system prompt, a task message and a
-sandbox, so the same loop will serve SWE-bench in phase 2.
+sandbox, so the same loop serves SWE-bench.
 """
 import time
 from datetime import datetime
@@ -156,7 +156,7 @@ class Agent:
                 if not code:
                     # No code means nothing ran, so `sandbox_input` and
                     # `sandbox_output` stay empty and the explanation goes into
-                    # the conversation instead. The grader checks exactly that.
+                    # the conversation instead.
                     reply = found.feedback()
                     executed, sandbox_output = "", ""
                 elif repeated:

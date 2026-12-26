@@ -36,8 +36,8 @@ class LLMResponse:
     """One completed call, plus everything `StepMetrics` wants to know about it.
 
     `requests` counts every HTTP request the call needed and `retries` is
-    `requests - 1`, which is exactly the subject's definition: the number of
-    retries before a successful response, so 0 means the first attempt worked.
+    `requests - 1`: the failed attempts before a successful response, so 0
+    means the first attempt worked.
     """
 
     text: str

@@ -199,7 +199,7 @@ class OpenAICompatibleClient:
             payload["reasoning_effort"] = self.reasoning_effort
         if stop:
             # Providers commonly cap this at four strings and some ignore it
-            # entirely, so extraction must never depend on it (see M7).
+            # entirely, so extraction must never depend on it.
             payload["stop"] = list(stop)[:4]
         return payload
 

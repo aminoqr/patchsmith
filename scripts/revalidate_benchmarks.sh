@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Re-grade every benchmarks/<label>/<task>/solution.json, strictly one at a time.
 #
-#   scripts/revalidate_benchmarks.sh [../moulinette]
+#   GRADER_DIR=... GRADER_CMD=... scripts/revalidate_benchmarks.sh
 #
 # Why this exists: the grader's SWE-bench validation writes to fixed paths
 # (/tmp/patch.diff, /tmp/eval.sh, /tmp/eval.tar). Two validations running at
@@ -9,9 +9,11 @@
 # wrong verdicts. The agents' runs are unaffected; only grading must be serial.
 set -uo pipefail
 
-MOULINETTE="$(cd "${1:-../moulinette}" && pwd)"
-STUDENT="$(pwd)"
-CACHE="$STUDENT/../cache/swebench"
+GRADER_DIR="${GRADER_DIR:?set GRADER_DIR to the grader project (not part of this repository)}"
+GRADER_CMD="${GRADER_CMD:?set GRADER_CMD to the grader command inside GRADER_DIR}"
+GRADER_DIR="$(cd "$GRADER_DIR" && pwd)"
+ROOT="$(pwd)"
+CACHE="${TASK_CACHE:-$ROOT/../cache/swebench}"
 
 for summary in benchmarks/*/summary.tsv; do
     label_dir="$(dirname "$summary")"
@@ -19,13 +21,13 @@ for summary in benchmarks/*/summary.tsv; do
     rewritten="$(mktemp)"
     head -n 1 "$summary" > "$rewritten"
     while IFS=$'\t' read -r task old rest; do
-        solution="$STUDENT/$label_dir/$task/solution.json"
+        solution="$ROOT/$label_dir/$task/solution.json"
         new="NO_SOLUTION"
         if [[ -f "$solution" ]]; then
-            log="$STUDENT/$label_dir/$task/validate.log"
+            log="$ROOT/$label_dir/$task/validate.log"
             (
                 flock 9
-                cd "$MOULINETTE" && uv run moulinette_eval validate swebench "$CACHE/$task.json" "$solution"
+                cd "$GRADER_DIR" && uv run "$GRADER_CMD" validate swebench "$CACHE/$task.json" "$solution"
             ) 9>"${TMPDIR:-/tmp}/patchsmith-validate.lock" >"$log" 2>&1
             if grep -qE "Overall:? *(PASS|PASSED)" "$log"; then
                 new="PASS"

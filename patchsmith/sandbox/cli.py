@@ -14,7 +14,7 @@ CONTINUATION = "... "
 
 
 def _parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
-    """Describe the command line the subject asks for."""
+    """Describe the command line."""
     parser = argparse.ArgumentParser(
         prog="sandbox",
         description="Run Python code inside the Patchsmith sandbox.",

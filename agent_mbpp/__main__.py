@@ -1,15 +1,12 @@
 """`uv run python -m agent_mbpp --task-file ... --output ...`
 
-The contract the grader relies on (V.3, VI):
+What a caller can rely on:
 
-* `--task-file` and `--output` are the only required arguments. `quickstart.sh`
-  omits `--model-name` and `--provider-url` unless you pass them, so both fall
-  back to `configs/providers.json`.
+* `--task-file` and `--output` are the only required arguments. `--model-name`
+  and `--provider-url` fall back to `configs/providers.json`.
 * **A `solution.json` is always written**, even when the run fails, and the
-  exit code is then 0. `moulinette_eval run-agent` treats a non-zero exit as a
-  failure and `quickstart.sh` runs under `set -e`, so exiting non-zero on an
-  unsolved task would abort the pipeline before validation - and validation is
-  exactly what should report the failure.
+  exit code is then 0. A batch script under `set -e` would otherwise stop at the
+  first unsolved task, before the grading step that should report it.
 * SIGTERM (the grader sends it to the whole process group, then SIGKILL ten
   seconds later) must leave a valid file behind.
 """
@@ -96,7 +93,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m agent_mbpp", description="Solve one MBPP task.")
-    parser.add_argument("--task-file", required=True, help="MBPPTaskInput JSON from the moulinette")
+    parser.add_argument("--task-file", required=True, help="task JSON (see tests/fixtures/mbpp_sample.json)")
     parser.add_argument("--output", required=True, help="where to write solution.json")
     parser.add_argument("--model-name", default=None, help="default: the provider's first model")
     parser.add_argument("--provider-url", default=None, help="default: the first provider in providers.json")
@@ -137,7 +134,7 @@ def _build(args: argparse.Namespace):
 
 
 def _sandbox_config(args: argparse.Namespace) -> SandboxConfig:
-    """A missing sandbox file is not fatal: the defaults are the subject's."""
+    """A missing sandbox file is not fatal: the defaults apply."""
     if Path(args.sandbox_config).exists():
         return load_json_model(args.sandbox_config, SandboxConfig)
     return SandboxConfig()

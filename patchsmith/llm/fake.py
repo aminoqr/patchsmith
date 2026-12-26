@@ -1,6 +1,6 @@
 """A scripted LLM, so the agent loop can be tested without a network.
 
-The loop tests in M7.5 are about the loop: does it extract code, does it feed
+The loop tests are about the loop: does it extract code, does it feed
 the observation back, does it stop at the budget. A real provider would make
 those tests slow, flaky and quota-bound. `FakeLLM` satisfies the same
 `LLMClient` Protocol and replays answers written by hand.

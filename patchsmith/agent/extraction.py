@@ -8,8 +8,8 @@ sandbox never learns that other formats exist.
 `extract()` is a pure function: text in, code plus diagnostics out. No I/O, no
 state. That is what makes it the most heavily tested part of the project, and
 it is also why every "malformed but interpreted anyway" decision has to come
-back as a note. The subject is explicit that the model must never be left
-guessing what we did with its answer.
+back as a note: the model must never be left guessing what we did with its
+answer.
 """
 import ast
 import json
@@ -57,8 +57,8 @@ class ExtractionResult:
     def feedback(self) -> str:
         """The sentence to send back to the model, or "" when all was well.
 
-        Two of the subject's mandatory feedback cases live here: no valid code
-        block, and a malformed block that we interpreted anyway (with how).
+        Two cases: no valid code block, and a malformed block that we
+        interpreted anyway (with how).
         """
         if self.code is None:
             reason = " ".join(self.notes) or "I could not find any code in your reply."

@@ -4,8 +4,9 @@
 #   scripts/run_mbpp_batch.sh 10 --model-name openai/gpt-oss-120b \
 #       --provider-url https://api.groq.com/openai/v1
 #
-# For each task: moulinette dump -> run-agent (120 s hard kill) -> validate.
-# Everything lands in the layout the subject asks for in VI.5:
+# For each task: get it from the grader -> run the agent (120 s hard kill) -> grade.
+# The grader is a separate project: GRADER_DIR is its folder, GRADER_CMD its command.
+# Output:
 #   evaluations/mbpp/<timestamp>/<task_id>/{task.json,solution.json,stdout.log,stderr.log}
 # `evaluations/` is gitignored: these are runs, not source.
 #
@@ -15,28 +16,23 @@ set -uo pipefail
 COUNT="${1:-10}"
 shift || true
 
-MOULINETTE="../moulinette"
+GRADER_DIR="${GRADER_DIR:?set GRADER_DIR to the grader project (not part of this repository)}"
+GRADER_CMD="${GRADER_CMD:?set GRADER_CMD to the grader command inside GRADER_DIR}"
 MODEL_ARGS=()
 SEED_START=1
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --model-name|--provider-url) MODEL_ARGS+=("$1" "$2"); shift 2 ;;
-        --moulinette) MOULINETTE="$2"; shift 2 ;;
         --seed-start) SEED_START="$2"; shift 2 ;;
         --task-ids) IFS=',' read -r -a TASK_IDS <<< "$2"; shift 2 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
 
-if [[ ! -d "$MOULINETTE" ]]; then
-    echo "no moulinette at $MOULINETTE (use --moulinette PATH)" >&2
-    exit 2
-fi
-
-STUDENT="$(pwd)"
-MOULINETTE="$(cd "$MOULINETTE" && pwd)"
-RUN_DIR="$STUDENT/evaluations/mbpp/$(date +%Y%m%d-%H%M%S)"
+ROOT="$(pwd)"
+GRADER_DIR="$(cd "$GRADER_DIR" && pwd)"
+RUN_DIR="$ROOT/evaluations/mbpp/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUN_DIR"
 SUMMARY="$RUN_DIR/summary.tsv"
 printf 'task_id\tverdict\titerations\tinput_tokens\toutput_tokens\tseconds\n' > "$SUMMARY"
@@ -57,7 +53,7 @@ for ((index = 0; index < COUNT; index++)); do
     else
         dump_args=(--seed "$seed")
     fi
-    if ! (cd "$MOULINETTE" && uv run moulinette_eval dump mbpp "${dump_args[@]}" \
+    if ! (cd "$GRADER_DIR" && uv run "$GRADER_CMD" dump mbpp "${dump_args[@]}" \
             --output "$work/task.json" >"$work/dump.log" 2>&1); then
         echo "dump failed for seed $seed, see $work/dump.log" >&2
         continue
@@ -72,7 +68,7 @@ for ((index = 0; index < COUNT; index++)); do
 
     # 2/3 run the agent exactly the way the grader does: 120 s, process group.
     agent_cmd="uv run python -m agent_mbpp --task-file $dir/task.json --output $dir/solution.json ${MODEL_ARGS[*]-}"
-    (cd "$STUDENT" && uv run --project "$MOULINETTE" moulinette_eval run-agent 120 "$agent_cmd") \
+    (cd "$ROOT" && uv run --project "$GRADER_DIR" "$GRADER_CMD" run-agent 120 "$agent_cmd") \
         >"$dir/stdout.log" 2>"$dir/stderr.log"
 
     # 3/3 validate (needs Docker: correctness runs the hidden tests in a container).
@@ -82,7 +78,7 @@ for ((index = 0; index < COUNT; index++)); do
     # honest number we can report until Docker is available.
     verdict="NO_SOLUTION"
     if [[ -f "$dir/solution.json" ]]; then
-        (cd "$MOULINETTE" && uv run moulinette_eval validate mbpp "$dir/task.json" "$dir/solution.json") \
+        (cd "$GRADER_DIR" && uv run "$GRADER_CMD" validate mbpp "$dir/task.json" "$dir/solution.json") \
             >"$dir/validate.log" 2>&1 || true
         if grep -qE "Overall:? *(PASS|PASSED)" "$dir/validate.log"; then
             verdict="PASS"

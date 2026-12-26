@@ -520,7 +520,7 @@ def _provider(key_env_vars):
     return ProviderConfig(name="p", base_url="https://p.test/v1", key_env_vars=key_env_vars)
 
 
-# --- the ping script, which is the M6 "done when" check --------------------
+# --- the ping script ----------------------------------------------------------
 
 
 def _ping_script():
@@ -538,7 +538,7 @@ def _lonely_providers_file(tmp_path):
     path = tmp_path / "providers.json"
     path.write_text(json.dumps({"providers": [
         {"name": "nowhere", "base_url": "https://nowhere.test/v1",
-         "key_env_vars": ["AGENT_SMITH_TEST_KEY_UNSET"], "models": ["m"]},
+         "key_env_vars": ["PATCHSMITH_TEST_KEY_UNSET"], "models": ["m"]},
     ]}))
     return str(path)
 
@@ -557,7 +557,7 @@ def test_the_ping_script_skips_providers_without_keys(tmp_path, capsys):
 
     assert code == 1
     assert "skipped: no key" in printed.out
-    assert "at least two" in printed.err
+    assert "only 0 provider(s) answered" in printed.err
 
 
 def test_the_ping_script_reports_a_missing_key_for_one_provider(tmp_path, capsys):
@@ -565,7 +565,7 @@ def test_the_ping_script_reports_a_missing_key_for_one_provider(tmp_path, capsys
     code = script.main(["--provider", "nowhere", "--providers", _lonely_providers_file(tmp_path)])
 
     assert code == 2
-    assert "AGENT_SMITH_TEST_KEY_UNSET" in capsys.readouterr().err
+    assert "PATCHSMITH_TEST_KEY_UNSET" in capsys.readouterr().err
 
 
 def test_reasoning_effort_is_sent_only_when_configured():
