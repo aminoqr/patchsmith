@@ -19,6 +19,7 @@ from patchsmith.llm import (
     LLMResponse,
     OpenAICompatibleClient,
     ProvidersFile,
+    choose_model,
     load_providers,
     mask,
     resolve_provider,
@@ -402,9 +403,33 @@ def test_a_provider_is_found_by_url_despite_a_trailing_slash_or_case():
     assert found.name == "groq"
 
 
-def test_no_url_means_the_first_provider():
+def test_no_url_means_the_first_provider_with_a_key():
     providers = load_providers("configs/providers.json")
-    assert resolve_provider(providers, None) is providers.providers[0]
+    assert resolve_provider(providers, None, {"GEMINI_API_KEY": KEY_1}).name == "google-ai-studio"
+    assert resolve_provider(providers, None, {"GROQ_API_KEY": " "}) is providers.providers[0]
+
+
+GROQ, GEMINI = {"GROQ_API_KEY": KEY_1}, {"GEMINI_API_KEY": KEY_2}
+
+
+@pytest.mark.parametrize(
+    "asked, env, expected",
+    [
+        ({}, GROQ, ("groq", "openai/gpt-oss-120b")),
+        ({}, GEMINI, ("google-ai-studio", "gemini-3.1-flash-lite")),
+        ({"preferred": ["qwen/qwen3.8-27b"]}, GROQ, ("groq", "qwen/qwen3.8-27b")),
+        # The preferred model needs a key that is not there: use what there is.
+        ({"preferred": ["qwen/qwen3.8-27b"]}, GEMINI, ("google-ai-studio", "gemini-3.1-flash-lite")),
+        # A named model brings its own provider, and always beats the preference.
+        ({"model": "gemini-3.5-flash-lite", "preferred": ["qwen/qwen3.8-27b"]}, {**GROQ, **GEMINI},
+         ("google-ai-studio", "gemini-3.5-flash-lite")),
+        ({"model": "brand-new-model"}, GEMINI, ("google-ai-studio", "brand-new-model")),
+        ({"base_url": "https://api.groq.com/openai/v1"}, GEMINI, ("groq", "openai/gpt-oss-120b")),
+    ],
+)
+def test_the_model_fits_the_keys_that_are_set(asked, env, expected):
+    provider, model = choose_model(load_providers("configs/providers.json"), env=env, **asked)
+    assert (provider.name, model) == expected
 
 
 def test_an_unknown_url_lists_the_known_ones():

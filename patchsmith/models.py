@@ -129,6 +129,10 @@ class AgentConfig(BaseModel):
     reasoning_effort: Optional[str] = Field(
         None, description="Sent as `reasoning_effort` when set (e.g. 'low'); None sends nothing"
     )
+    preferred_models: List[str] = Field(
+        default_factory=list,
+        description="Best first; used when no model is named, if a provider with a key lists it",
+    )
     stop: List[str] = Field(
         default_factory=lambda: ["<end_code>", "Observation:"],
         description="Stop sequences, so the model waits for real output instead of inventing it",

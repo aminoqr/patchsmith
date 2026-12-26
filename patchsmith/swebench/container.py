@@ -62,7 +62,8 @@ class TaskContainer:
         safe_id = re.sub(r"[^a-zA-Z0-9_.-]", "-", self.task_id)[:60]
         name = f"patchsmith-{safe_id}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
         started = self._docker(
-            "run", "-d", "--name", name,
+            # No network: the fix has to come from the model, not from the internet.
+            "run", "-d", "--network", "none", "--name", name,
             "--label", f"{LABEL}=1", "--label", f"{PID_LABEL}={os.getpid()}",
             self.image, "tail", "-f", "/dev/null",
         )

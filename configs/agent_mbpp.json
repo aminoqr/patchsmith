@@ -6,5 +6,6 @@
   "deadline_seconds": 100.0,
   "observation_max_chars": 1500,
   "temperature": 0.0,
+  "preferred_models": ["gemini-3.1-flash-lite"],
   "stop": ["<end_code>", "Observation:"]
 }

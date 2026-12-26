@@ -25,7 +25,7 @@ from patchsmith.agent import Agent, SolutionWriter
 from patchsmith.agent.output import build_solution
 from patchsmith.agent.prompts import build_swebench_system_prompt, build_swebench_task_message
 from patchsmith.config import ConfigError, load_env_file, load_json_model
-from patchsmith.llm import KeyPool, OpenAICompatibleClient, load_providers, resolve_provider
+from patchsmith.llm import KeyPool, OpenAICompatibleClient, choose_model, load_providers
 from patchsmith.mcp_client.bridge import MCPBridge, MCPError
 from patchsmith.models import AgentConfig, SandboxConfig, SolutionOutput, SWEBenchTaskInput
 from patchsmith.sandbox.controller import Sandbox
@@ -176,8 +176,8 @@ def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m agent_swebench", description="Solve one SWE-bench task.")
     parser.add_argument("--task-file", required=True, help="task JSON (see scripts/fetch_swebench_task.py)")
     parser.add_argument("--output", required=True, help="where to write solution.json")
-    parser.add_argument("--model-name", default=None, help="default: the provider's first model")
-    parser.add_argument("--provider-url", default=None, help="default: the first provider in providers.json")
+    parser.add_argument("--model-name", default=None, help="default: the config's preferred model, else the provider's first")
+    parser.add_argument("--provider-url", default=None, help="default: the first provider with a key")
     parser.add_argument("--config", default=str(PROJECT_ROOT / "configs/agent_swebench.json"))
     parser.add_argument("--sandbox-config", default=str(PROJECT_ROOT / "configs/sandbox_swebench.json"))
     parser.add_argument("--providers", default=str(PROJECT_ROOT / "configs/providers.json"))
@@ -206,11 +206,11 @@ def _build(args: argparse.Namespace):
     if updates:
         agent_config = agent_config.model_copy(update=updates)
 
-    provider = resolve_provider(load_providers(args.providers), args.provider_url)
+    provider, model = choose_model(
+        load_providers(args.providers), args.provider_url, args.model_name,
+        preferred=agent_config.preferred_models,
+    )
     pool = KeyPool.from_env(provider)
-    model = args.model_name or (provider.models[0] if provider.models else None)
-    if model is None:
-        raise ConfigError(f"provider '{provider.name}' lists no models; pass --model-name")
     client = OpenAICompatibleClient(
         provider.base_url,
         model,

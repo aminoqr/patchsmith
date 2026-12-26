@@ -189,11 +189,17 @@ Same tasks solved, input tokens about equal, two more steps per task. The prompt
 
 **MBPP, for comparison.** On 50 MBPP tasks, gpt-oss-120b solved 43. All 7 failures used the full 1,400-token output budget before calling `final_answer`. Reasoning tokens count toward that budget, and none of the 43 submitted answers failed the hidden test. [Table](benchmarks/mbpp/gpt-oss-120b.tsv).
 
+On 27 December the prompt gained a full Thought, Code, Observation example, and three models ran on the same 50 tasks again. Both Groq models hit their daily quota partway, so the fair comparison is the 27 tasks all three answered: [gemini-3.1-flash-lite](benchmarks/mbpp/gemini-3.1-flash-lite.tsv) 26, [qwen3.8-27b](benchmarks/mbpp/qwen3.8-27b-partial.tsv) 25, [gpt-oss-120b](benchmarks/mbpp/gpt-oss-120b-new-prompt-partial.tsv) 24. That gap is too small to rank them, but only Gemini finished all 50 (48 solved), at 3.9 s per task.
+
+To check that choice, Gemini then ran on 69 tasks no model had been tried on: 62 solved (90%), so 48/50 was a little lucky. Over all 119 tasks it solved **110 (92%)**. Of the 7 new failures, 4 ran out of output tokens and 3 passed the visible tests but failed the hidden one.
+
+**Changes since the SWE-bench runs above.** The prompt example was added and task containers lost their network access after those runs, which were not repeated. Two spot checks with the new code passed the grader: gemini-3.5-flash-lite on sympy-13480 (5 steps) and xarray-4629 (14 steps).
+
 ---
 
 ## Conclusions
 
-**Model for the final pipeline: `openai/gpt-oss-120b` on Groq.** It solved 3/3, with the fewest tokens of any model (14k input per task on average), a 39 s average per task, and no run ended by an API error. It also solved 43 of 50 MBPP tasks. It is the default in `configs/providers.json`.
+**Model for the final pipeline: `openai/gpt-oss-120b` on Groq.** It solved 3/3, with the fewest tokens of any model (14k input per task on average), a 39 s average per task, and no run ended by an API error. It is the default in `configs/providers.json`. For MBPP the default is `gemini-3.1-flash-lite` (110 of 119 tasks), set in `configs/agent_mbpp.json`. If the default's provider has no key, the first provider that has one is used.
 
 **Fallbacks:** `qwen3.8-27b` on Groq (3/3, but 12.7 s per response, so 106 s per task) and `gemini-3.1-flash-lite` on Google (3/3 and 98% availability, but 4 times the tokens). The second one is on a different provider with its own quota, which matters if Groq is rate-limited.
 

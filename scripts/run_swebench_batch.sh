@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Run SWE-bench tasks through the full grader pipeline for one model.
 #
-#   scripts/run_swebench_batch.sh --label gpt-oss-120b \
+#   scripts/run_swebench_batch.sh \
 #       --tasks sympy__sympy-13480,sympy__sympy-14711,pydata__xarray-4629 \
 #       --model-name openai/gpt-oss-120b --provider-url https://api.groq.com/openai/v1 \
 #       -- --reasoning-effort low
 #
 # For each task: fetch (cached) -> run the agent (900 s hard kill) -> grade.
 # The grader is a separate project: GRADER_DIR is its folder, GRADER_CMD its command.
-# Results: benchmarks/<label>/<task>/solution.json and benchmarks/<label>/summary.tsv.
+# Results, with a summary.tsv next to the task folders:
+#   evaluations/swebench/<timestamp>/<task>/{task.json,solution.json,stdout.log,stderr.log}
+# or, for a run worth publishing, benchmarks/<label>/<task>/ with --label <label>.
 # Anything after `--` is passed to the agent unchanged (e.g. --hide-tools ...).
 set -uo pipefail
 
@@ -31,7 +33,11 @@ while [[ $# -gt 0 ]]; do
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
-[[ -n "$LABEL" && -n "$TASKS" ]] || { echo "need --label and --tasks" >&2; exit 2; }
+[[ -n "$TASKS" ]] || { echo "need --tasks" >&2; exit 2; }
+if [[ -z "$LABEL" ]]; then
+    OUT_ROOT="evaluations/swebench"
+    LABEL="$(date +%Y-%m-%d_%H-%M-%S)"
+fi
 
 ROOT="$(pwd)"
 GRADER_DIR="$(cd "$GRADER_DIR" && pwd)"
@@ -50,6 +56,7 @@ for task in "${TASK_LIST[@]}"; do
     fi
     dir="$OUT/$task"
     mkdir -p "$dir"
+    [[ "$OUT_ROOT" == evaluations/* ]] && cp "$task_file" "$dir/task.json"
 
     agent_cmd="uv run python -m agent_swebench --task-file $task_file --output $dir/solution.json ${MODEL_ARGS[*]-} ${AGENT_EXTRA[*]-}"
     (cd "$ROOT" && uv run --project "$GRADER_DIR" "$GRADER_CMD" run-agent 900 "$agent_cmd") \

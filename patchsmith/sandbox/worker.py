@@ -1,4 +1,5 @@
 """The sandbox worker: a separate process that runs code on request."""
+import contextlib
 import json
 import os
 import resource
@@ -6,7 +7,7 @@ import signal
 
 from patchsmith.mcp_client.schema import ToolSpec
 from patchsmith.models import SandboxConfig
-from patchsmith.sandbox import audit, tools
+from patchsmith.sandbox import audit, kernel, tools
 from patchsmith.sandbox.errors import ToolError
 from patchsmith.sandbox.protocol import decode, encode
 from patchsmith.sandbox.runtime import execute, new_namespace, timer_paused
@@ -25,6 +26,29 @@ def _scrub_environment() -> None:
     keys, which the model's code must never be able to read.
     """
     os.environ.clear()
+
+
+def _detach_terminal() -> None:
+    """Point stdin and stdout at nothing.
+
+    Printed output travels through the pipe. The inherited descriptors belong to
+    the agent, and model code could wrap them in a file object.
+    """
+    nothing = os.open(os.devnull, os.O_RDWR)
+    os.dup2(nothing, 0)
+    os.dup2(nothing, 1)
+    os.close(nothing)
+
+
+def _make_directories(directories) -> None:
+    """Create missing allowed directories where possible.
+
+    The kernel rules name directories that exist when they are set, so one
+    created later would stay out of reach until the worker restarts.
+    """
+    for directory in directories:
+        with contextlib.suppress(OSError):
+            os.mkdir(directory)
 
 
 def _control_message(exc: BaseException) -> dict:
@@ -63,6 +87,9 @@ def worker_main(connection, config_json: str, mcp_json: str = "") -> None:
     config = SandboxConfig.model_validate_json(config_json)
     _limit_memory(config.max_memory_mb)
     _scrub_environment()
+    _detach_terminal()
+    _make_directories(config.allowed_directories)
+    kernel.install(config.allowed_directories, audit.library_roots())
     audit.install(config.allowed_directories)
     namespace = new_namespace(config)
     mcp = json.loads(mcp_json) if mcp_json else {}

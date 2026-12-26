@@ -9,7 +9,7 @@ from patchsmith.llm.base import (
 from patchsmith.llm.fake import FakeLLM
 from patchsmith.llm.keys import KeyPool, KeyState, mask
 from patchsmith.llm.openai_compat import OpenAICompatibleClient, RetryPolicy
-from patchsmith.llm.providers import ProviderConfig, ProvidersFile, load_providers, resolve_provider
+from patchsmith.llm.providers import ProviderConfig, ProvidersFile, choose_model, load_providers, resolve_provider
 
 __all__ = [
     "AllKeysExhausted",
@@ -24,6 +24,7 @@ __all__ = [
     "ProviderConfig",
     "ProvidersFile",
     "RetryPolicy",
+    "choose_model",
     "load_providers",
     "mask",
     "resolve_provider",

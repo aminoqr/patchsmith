@@ -39,6 +39,7 @@ def test_start_labels_the_container_with_its_owner():
 
     assert container.start() == "abc123"
     run = next(call for call in docker.calls if call[0] == "run")
+    assert run[run.index("--network") + 1] == "none"
     assert f"{LABEL}=1" in run and f"{PID_LABEL}={os.getpid()}" in run
     assert run[-3:] == ["img:latest", "tail", "-f"] or run[-4:] == ["img:latest", "tail", "-f", "/dev/null"]
     assert "pull" not in docker.verbs()

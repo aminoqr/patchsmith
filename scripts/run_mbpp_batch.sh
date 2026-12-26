@@ -32,7 +32,7 @@ done
 
 ROOT="$(pwd)"
 GRADER_DIR="$(cd "$GRADER_DIR" && pwd)"
-RUN_DIR="$ROOT/evaluations/mbpp/$(date +%Y%m%d-%H%M%S)"
+RUN_DIR="$ROOT/evaluations/mbpp/$(date +%Y-%m-%d_%H-%M-%S)"
 mkdir -p "$RUN_DIR"
 SUMMARY="$RUN_DIR/summary.tsv"
 printf 'task_id\tverdict\titerations\tinput_tokens\toutput_tokens\tseconds\n' > "$SUMMARY"

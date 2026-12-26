@@ -12,7 +12,9 @@ from pathlib import Path
 import pytest
 
 from patchsmith.agent import Agent, Budget, SolutionWriter, build_observation
-from patchsmith.agent.prompts import build_prelude, build_system_prompt, build_task_message
+from patchsmith.agent.prompts import (
+    build_prelude, build_swebench_system_prompt, build_system_prompt, build_task_message,
+)
 from patchsmith.config import ConfigError, load_json_model
 from patchsmith.llm.base import LLMError, LLMResponse
 from patchsmith.llm.fake import FakeLLM
@@ -373,6 +375,16 @@ def test_the_system_prompt_holds_the_format_the_rules_and_the_manual():
     assert "final_answer(solution)" in prompt
     assert "MANUAL HERE" in prompt
     assert "- be brief" in prompt
+
+
+@pytest.mark.parametrize("build", [build_system_prompt, lambda manual: build_swebench_system_prompt(manual, 30)])
+def test_the_prompt_shows_a_whole_reasoning_loop(build):
+    prompt = build("MANUAL")
+    example = prompt[prompt.index("Example"):]
+    parts = ["Thought:", "```python", "<end_code>", "Observation:", "Thought:", "```python"]
+    position = 0
+    for part in parts:
+        position = example.index(part, position) + len(part)
 
 
 def test_the_system_prompt_stays_small_enough_to_afford():

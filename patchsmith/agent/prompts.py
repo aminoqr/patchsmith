@@ -26,13 +26,24 @@ Rules:
 - Keep the exact function name and signature the task asks for.
 - Variables persist between steps, so you can build on what already ran.
 
-A good first step does everything at once:
-Thought: Write the function as a string, test it, and submit it if the tests pass.
+Example: write, test and submit in one step, and use the Observation if a test fails.
+Thought: Return the largest number; test it and submit if it passes.
 ```python
 import json
-solution = "def add(a, b):\\n    return a + b"
+solution = "def largest(xs):\\n    return max(xs)"
 report = json.loads(run_tests(solution, test_list))
-print(report)
+print(report["output"])
+if report["success"]:
+    final_answer(solution)
+```<end_code>
+Observation:
+1/2 assertions passed
+assert largest([]) is None -> ValueError: max() arg is an empty sequence
+Thought: An empty list must give None, so handle that case first.
+```python
+solution = "def largest(xs):\\n    return max(xs) if xs else None"
+report = json.loads(run_tests(solution, test_list))
+print(report["output"])
 if report["success"]:
     final_answer(solution)
 ```<end_code>
@@ -144,12 +155,26 @@ Method:
 5. Verify: print(run_tests()). It runs the task's tests and takes up to a minute.
 6. Submit: final_answer(get_patch()).
 
-A good first step:
-Thought: Find where the function named in the issue is defined.
+Example of the loop, for an issue saying that slugify("") crashes:
+Thought: Find where slugify is defined.
 ```python
-print(search_function_or_class_definition_in_code("parse_expr"))
-print(search_code("def parse_expr", "*.py"))
+print(search_function_or_class_definition_in_code("slugify"))
 ```<end_code>
+Observation:
+{repo}/text/utils.py:41 def slugify(value):
+Thought: Read the function and its surroundings.
+```python
+print(read_file("text/utils.py", 35, 60))
+```<end_code>
+Observation:
+41: def slugify(value):
+42:     first = value[0]
+Thought: value[0] fails on an empty string. Return early, then run the tests.
+```python
+print(edit_file("text/utils.py", "    first = value[0]", "    if not value:\\n        return value\\n    first = value[0]"))
+print(run_tests())
+```<end_code>
+If the Observation shows a failure, read it, fix the cause and run the tests again. Once they pass, submit.
 
 {manual}"""
 
