@@ -4,15 +4,17 @@ Runs from 9 to 23 December 2026. Every table below is printed by `scripts/make_r
 
 **Read this as a smoke test across models, not a leaderboard.** Three tasks, one run each. Temperature 0, but the providers are not deterministic.
 
+**Not comparable to official SWE-bench scores.** `run_tests()` runs the task's evaluation script, which includes the tests added with the upstream fix. The agent can therefore see those tests fail and pass while it works. Official runs keep them hidden.
+
 ---
 
 ## Setup
 
 | | |
 |---|---|
-| Tasks | `sympy__sympy-13480`, `sympy__sympy-14711`, `pydata__xarray-4629` from SWE-bench Verified: the subject's recommended starter set. Two repositories and two test runners (sympy's `bin/test`, pytest), so a model cannot pass by matching one repository's habits. All three are small, single-file fixes: the cheapest way to compare many models on a free-tier budget. |
+| Tasks | `sympy__sympy-13480`, `sympy__sympy-14711`, `pydata__xarray-4629` from SWE-bench Verified. Two repositories and two test runners (sympy's `bin/test`, pytest), so a model cannot pass by matching one repository's habits. All three are small, single-file fixes: the cheapest way to compare many models on a free-tier budget. |
 | Models | 8 models on 3 providers: **Groq** (`gpt-oss-120b`, `qwen3.8-27b`, `gpt-oss-20b`), **Google AI Studio** (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.5-flash`), **OpenRouter** (`nemotron-3-ultra`). All on free tiers, through OpenAI-compatible endpoints. |
-| Pipeline | dump task, `run-agent 900` (hard kill at 900 s), then validate: the patch is applied in a fresh container, the task's tests run, and the trace's metrics are checked against the limits. |
+| Pipeline | fetch the task, run the agent (hard kill at 900 s), then grade: the patch is applied in a fresh container, the task's tests run, and the trace's metrics are checked against the limits. |
 | Limits | 30 steps, 300,000 input tokens, 10,000 output tokens, 900 s per task. |
 | Agent margins | 285k and 9.5k tokens, a 780 s deadline; the last 4 steps are kept verbatim and older observations are cut to 250 characters. |
 
@@ -131,7 +133,7 @@ Two numbers that a pass/fail verdict hides:
 - qwen3.8-27b and gpt-oss-120b submit on the step after green tests, every time.
 - gemini-3.1-flash-lite saw green tests on xarray at step 14, then spent 14 more steps hunting for a test named in the issue and writing its own in `/tmp`. 63% of its 132k input tokens came after the tests were already green.
 - gpt-oss-120b's late first touch on 13480 (step 9) is not slow search. Its first 7 steps came back empty: see below.
-- nemotron-3-ultra on 13480 saw green tests and still failed the grader. Its patch rewrites the line `return coth(x)` with identical visible text and leaves the typo `cotm` in place. The task's existing tests pass with or without the fix, so `run_tests()` could not warn it. It also typed the diff into `final_answer()` by hand at step 16, where the other models call `get_patch()`.
+- nemotron-3-ultra on 13480 fixed the bug at step 5, saw 45 tests pass at step 9, and still failed the grader at step 16. The cause was partly a bug in this agent: see [Failure analysis](#failure-analysis).
 
 ---
 
@@ -174,6 +176,13 @@ Same tasks solved, input tokens about equal, two more steps per task. The prompt
 
 ## Failure analysis
 
+**nemotron-3-ultra on sympy-13480: a correct fix, lost by the agent.** The repository held the right fix from step 5 (`cotm` → `cothm`), and `run_tests()` passed. At step 15 the model called `get_patch()` without `print()`. The agent echoes such a value, but cut it to 200 characters, so the model saw 200 of the diff's 605. At step 16 it typed the whole diff into `final_answer()` from memory, with the changed line wrong. That text was submitted and graded instead of the fix in the repository. Two changes since:
+
+- An un-printed value now gets the same limit as printed output (4,000 characters here, not 200).
+- If the submitted text differs from the repository's diff, the repository's diff is submitted and the trace says so.
+
+**This makes nemotron-3-ultra's 1/3 unreliable.** The short cut hit 34 of its 44 steps, because it rarely prints; every other model lost at most 6 steps to it. All runs in this report predate the fix and none were repeated, so the tables show the original verdicts.
+
 **gemini-3.5-flash-lite on sympy-14711 (3 runs, 3 failures).** It finds the right function (`Vector.__add__`) by step 3–6 in every run and never calls `edit_file` once. In one run it reads the region from line 55 six times. In another it pastes the function's code as plain Python into the sandbox (steps 19–30), which runs it there and changes nothing in the repository. The other three models fixed this task in 5–11 steps. A future guard could notice code that redefines a function from the repo and point the model at `edit_file`.
 
 **Host and container file systems are separate.** The sandbox runs on the host; `run_command` runs in the task container. In its xarray run, gemini-3.1-flash-lite wrote a test file with `run_command`, then switched to `open()` in the sandbox (step 25), which failed: the sandbox's `/tmp/agent` is on the host, and the container's `pytest` could not have seen the file anyway. It went back to `run_command` at step 26. The prompt says `open()` cannot see the repository; it should also say files must be written through the tools.
@@ -186,12 +195,12 @@ Same tasks solved, input tokens about equal, two more steps per task. The prompt
 
 **Model for the final pipeline: `openai/gpt-oss-120b` on Groq.** It solved 3/3, with the fewest tokens of any model (14k input per task on average), a 39 s average per task, and no run ended by an API error. It also solved 43 of 50 MBPP tasks. It is the default in `configs/providers.json`.
 
-**Fallbacks:** `qwen3.8-27b` on Groq (3/3, but 12.7 s per response, so 106 s per task) and `gemini-3.1-flash-lite` on Google (3/3 and 98% availability, but 4 times the tokens). The second one is on a different provider with its own quota, which matters if Groq is rate-limited during an evaluation.
+**Fallbacks:** `qwen3.8-27b` on Groq (3/3, but 12.7 s per response, so 106 s per task) and `gemini-3.1-flash-lite` on Google (3/3 and 98% availability, but 4 times the tokens). The second one is on a different provider with its own quota, which matters if Groq is rate-limited.
 
 **Models to disregard, and why**
 - `gpt-oss-20b`: Groq's API rejects its replies at step 1 (HTTP 400), so it cannot run in this agent.
 - `gemini-3.5-flash` and `gemini-3-flash-preview`: their free quotas run out within one task, so they cannot finish a three-task run. This says nothing about the models themselves.
-- `nemotron-3-ultra`: 1/3, and about 50 s per response, so one task takes 10 to 13 minutes. That is too close to the 900 s kill to be dependable.
+- `nemotron-3-ultra`: about 50 s per response, so one task takes 10 to 13 minutes, too close to the 900 s kill to be dependable. Its 1/3 says little about the model (see [Failure analysis](#failure-analysis)).
 - `gemini-3.5-flash-lite`: 2/3 (it never edits the file on 14711). It stays as the baseline for the ablations.
 
 **What the data supports**
@@ -207,7 +216,9 @@ Same tasks solved, input tokens about equal, two more steps per task. The prompt
 ## Reproduce
 
 ```bash
-# one model, three tasks: dump, run under the 900 s kill, grade
+export GRADER_DIR=... GRADER_CMD=...   # the grader is a separate project, see below
+
+# one model, three tasks: fetch, run under the 900 s kill, grade
 scripts/run_swebench_batch.sh --label gpt-oss-120b \
   --tasks sympy__sympy-13480,sympy__sympy-14711,pydata__xarray-4629 \
   --model-name openai/gpt-oss-120b --provider-url https://api.groq.com/openai/v1
@@ -216,4 +227,4 @@ scripts/revalidate_benchmarks.sh      # re-grade every committed solution, one a
 uv run python scripts/make_report.py  # print these tables
 ```
 
-The grader is a separate tool and is not part of this repository. Grading runs under a lock because it writes to fixed paths in `/tmp`. Two gradings in parallel once overwrote each other's files and turned a correct patch into a FAIL.
+The grader is a separate tool and is not part of this repository. Without it you can still run any task: `scripts/fetch_swebench_task.py` builds the task file from the public dataset, and `run_tests()` uses the same evaluation script. Grading runs under a lock because it writes to fixed paths in `/tmp`. Two gradings in parallel once overwrote each other's files and turned a correct patch into a FAIL.

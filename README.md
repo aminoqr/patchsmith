@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/SWE--bench-3%2F3%20·%203%20free%20models-2ea44f?style=for-the-badge" alt="SWE-bench 3/3 with 3 free models" />
   <img src="https://img.shields.io/badge/MBPP-43%2F50-2ea44f?style=for-the-badge" alt="MBPP 43/50" />
-  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=328%20tests&style=for-the-badge" alt="328 tests, CI status" /></a>
+  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=330%20tests&style=for-the-badge" alt="330 tests, CI status" /></a>
   <img src="https://img.shields.io/badge/agent%20frameworks-0-b60205?style=for-the-badge" alt="0 agent frameworks" />
 </p>
 
@@ -97,13 +97,13 @@ Grader: PASSED   ·   5 steps   ·   10,131 tokens in / 250 out   ·   29 s
 | Groq · `gpt-oss-20b` | – | – | – | 0/3 *(API rejects its replies)* |
 | Gemini · `3-flash-preview` | ✅† | ❌ | ❌ | 1/3 *(daily quota, `429`)* |
 | Gemini · `3.5-flash` | ✅† | ❌ | ❌ | 1/3 *(daily quota, `429`)* |
-| OpenRouter · `nemotron-3-ultra` | ❌ | ❌ | ✅† | 1/3 *(about 50 s per response)* |
+| OpenRouter · `nemotron-3-ultra` | ❌ | ❌ | ✅† | 1/3 *(slow; one fix lost to an [agent bug](BENCHMARK_REPORT.md#failure-analysis), since fixed)* |
 
 **MBPP**, 50 tasks with `gpt-oss-120b`: **43 solved**, 23 of them in a single step. All 7 failures ran out of output budget before submitting.
 
 † The run ended on an API error or the deadline, and the agent submitted its current diff as a fallback; the grader accepted it. The model did not call `final_answer` itself.
 
-Three issues is a smoke test, not a leaderboard. [**BENCHMARK_REPORT.md**](BENCHMARK_REPORT.md) has the per-task numbers, provider reliability, failure analysis and two ablations.
+Three issues is a smoke test, not a leaderboard. The agent can also run the task's own tests while it works, which official SWE-bench runs keep hidden, so do not compare these with leaderboard scores. [**BENCHMARK_REPORT.md**](BENCHMARK_REPORT.md) has the per-task numbers, provider reliability, failure analysis and two ablations.
 
 ---
 
@@ -131,7 +131,7 @@ flowchart LR
 |---|---|
 | 🔒 **Sandbox** | AST denylist · import allowlist · path guard · [PEP 578](https://peps.python.org/pep-0578/) audit hook · memory/CPU limits · hard kill and respawn · empty environment. 23 escape tests. |
 | 🛠 **9 repo tools** | `read_file` · `edit_file` · `search_code` · `run_tests` · `get_patch` · and four more, over `docker exec`. `edit_file` needs exactly one match and rejects edits that break Python syntax. |
-| 🔁 **Agent loop** | Token budget checked before every call · old observations trimmed to fit free-tier limits · an empty patch is refused · `solution.json` written after every step. |
+| 🔁 **Agent loop** | Token budget checked before every call · old observations trimmed to fit free-tier limits · an empty patch is refused · a patch retyped by the model is replaced with the repo's real diff · `solution.json` written after every step. |
 | 🌐 **Providers** | Any OpenAI-compatible API · multi-key rotation · `Retry-After` · deadline-bounded backoff. |
 | 🧹 **Containers** | One per task, removed on exit, on `SIGTERM`, or by the next run if the owner died. |
 
@@ -152,24 +152,44 @@ while True: pass                        →  Timeout (output + variables kept)
 ```bash
 git clone https://github.com/aminoqr/patchsmith && cd patchsmith
 uv sync
-uv run pytest -q          # 328 tests, offline, no API key needed
+uv run pytest -q          # 330 tests, offline, no API key needed
 uv run sandbox            # REPL: try to escape the sandbox
 ```
 
-Put one free key in `.env` (`cp .env.example .env`, then `GROQ_API_KEY=…` or `GEMINI_API_KEY=…`):
+**Watch it fix a bug** (about 20 seconds, no Docker). Put a free [Groq key](https://console.groq.com/keys) in `.env` (`cp .env.example .env`, then `GROQ_API_KEY=…`):
 
 ```bash
-# Fix a bug in a toy repo. No Docker needed.
-cp -r tests/fixtures/mini_repo /tmp/calc && cd /tmp/calc && git init -q && git add -A && git commit -qm init && cd -
-uv run python -m agent_swebench --task-file tests/fixtures/swebench_sample.json --testbed /tmp/calc \
-  --output solution.json --model-name openai/gpt-oss-120b --provider-url https://api.groq.com/openai/v1
-
-# Write and test a function (MBPP)
-uv run python -m agent_mbpp --task-file tests/fixtures/mbpp_sample.json --output solution.json \
-  --model-name openai/gpt-oss-120b --provider-url https://api.groq.com/openai/v1
+scripts/demo.sh
 ```
 
-A real SWE-bench task runs the same way without `--testbed`: the task file names a Docker image, and Patchsmith pulls it, starts a container, and removes it when done.
+It gives the agent a small package where `format_duration(3600)` returns `'60m'`, then prints the patch and the tests before and after:
+
+```diff
+     for name, size in UNITS:
+-        if seconds > size:
++        if seconds >= size:
+```
+```text
+Tests before:  7 failed, 3 passed
+Tests after:   10 passed
+```
+
+**Run a real SWE-bench issue** (needs Docker, downloads the task's image):
+
+```bash
+uv run --script scripts/fetch_swebench_task.py sympy__sympy-13480 --output task.json
+uv run python -m agent_swebench --task-file task.json --output solution.json
+```
+
+Patchsmith starts the container and removes it when done. Other SWE-bench Verified IDs use the same format; the three in the table are the ones tested.
+
+**Write and test one function** (MBPP):
+
+```bash
+uv run python -m agent_mbpp --task-file tests/fixtures/mbpp_sample.json --output solution.json
+```
+
+Other providers: add `--model-name` and `--provider-url` to any of these. [`configs/providers.json`](configs/providers.json) lists the ones already set up.
 
 ---
 
@@ -184,7 +204,8 @@ patchsmith/
   swebench/      executors (local, docker exec) · 9 tools · container lifecycle
 agent_swebench/  SWE-bench CLI          agent_mbpp/   MBPP CLI
 mcp_tools_*.py   MCP tool servers       benchmarks/   every graded run, as traces
-tests/           328 tests, including a scripted local model so CI needs no API key or Docker
+examples/        the demo repo and its issue
+tests/           330 tests, including a scripted local model so CI needs no API key or Docker
 ```
 
 MIT licensed.
