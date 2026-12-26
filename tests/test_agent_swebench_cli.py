@@ -149,3 +149,19 @@ def test_the_container_prompt_still_names_testbed():
     prompt = build_swebench_system_prompt("MANUAL", 30)
     assert "real repository at /testbed." in prompt
     assert "open() cannot see /testbed" in prompt and "{repo}" not in prompt
+
+
+def test_progress_shows_the_code_of_each_step(provider, tmp_path, repo):
+    done, _solution = run_cli(provider, tmp_path, repo)
+    assert "step 2/30" in done.stderr
+    assert '      print(edit_file("durations/core.py"' in done.stderr
+    assert "Processing request" not in done.stderr
+
+
+def test_the_code_preview_is_short_and_says_what_it_left_out():
+    from agent_swebench.__main__ import preview_code
+
+    assert preview_code("") == ["(no code in this reply)"]
+    assert preview_code("a\n\nb") == ["a", "b"]
+    assert preview_code("\n".join("abcdef"))[-1] == "… 2 more lines"
+    assert len(preview_code("x" * 500)[0]) == 92

@@ -88,7 +88,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
             agent = Agent(
                 client, sandbox, agent_config,
-                writer=writer, on_step=_reporter(args.quiet), check_answer=check_patch,
+                writer=writer, on_step=_reporter(args.quiet, executor.root), check_answer=check_patch,
             )
             solution = agent.run(
                 system_prompt,
@@ -254,14 +254,27 @@ def _say(quiet: bool, line: str) -> None:
         print(line, file=sys.stderr)
 
 
-def _reporter(quiet: bool):
+def _reporter(quiet: bool, repo_root: str):
     if quiet:
         return None
 
     def report(step, budget):
-        print(f"  step {step.step}: {budget.summary()}", file=sys.stderr)
+        print(f"  {budget.summary()}", file=sys.stderr)
+        for line in preview_code(step.sandbox_input.replace(f"{repo_root}/", "")):
+            print(f"      {line}", file=sys.stderr)
 
     return report
+
+
+def preview_code(code: str, max_lines: int = 4, max_chars: int = 92) -> List[str]:
+    """The first lines of a step's code, short enough to follow a run live."""
+    lines = [line for line in code.splitlines() if line.strip()]
+    if not lines:
+        return ["(no code in this reply)"]
+    shown = [line if len(line) <= max_chars else line[: max_chars - 1] + "…" for line in lines[:max_lines]]
+    if len(lines) > max_lines:
+        shown.append(f"… {len(lines) - max_lines} more lines")
+    return shown
 
 
 def _report(solution: SolutionOutput, output: str) -> None:

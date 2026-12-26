@@ -1,11 +1,11 @@
 <h1 align="center">Patchsmith</h1>
 
-<p align="center"><b>Give it a GitHub issue. It writes Python to investigate the repo, tests its fix in a sandbox, and hands back a patch.</b></p>
+<p align="center"><b>Give it a GitHub issue. It writes Python to investigate the repo, runs the tests, and hands back a patch.</b></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/SWE--bench-3%2F3%20·%203%20free%20models-2ea44f?style=for-the-badge" alt="SWE-bench 3/3 with 3 free models" />
   <img src="https://img.shields.io/badge/MBPP-43%2F50-2ea44f?style=for-the-badge" alt="MBPP 43/50" />
-  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=330%20tests&style=for-the-badge" alt="330 tests, CI status" /></a>
+  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=332%20tests&style=for-the-badge" alt="332 tests, CI status" /></a>
   <img src="https://img.shields.io/badge/agent%20frameworks-0-b60205?style=for-the-badge" alt="0 agent frameworks" />
 </p>
 
@@ -16,6 +16,55 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT" />
 </p>
 
+<p align="center">
+  <img src="docs/demo.gif" width="820" alt="Terminal recording: the agent finds a bug in format_duration, edits one line, and the tests go from 7 failed to 10 passed" />
+</p>
+<p align="center"><sub>A real run with <code>qwen3.8-27b</code> on Groq's free tier. Only the timing is edited.</sub></p>
+
+## Try it
+
+Needs [uv](https://docs.astral.sh/uv/) and a free [Groq key](https://console.groq.com/keys). No Docker.
+
+```bash
+git clone https://github.com/aminoqr/patchsmith && cd patchsmith
+cp .env.example .env      # then set GROQ_API_KEY
+scripts/demo.sh           # watch it fix the bug above
+```
+
+```bash
+uv run sandbox            # try to escape the sandbox, no key needed
+uv run pytest -q          # 332 tests, offline
+```
+
+<details>
+<summary><b>Run it on a real SWE-bench issue</b> (needs Docker)</summary>
+
+```bash
+uv run --script scripts/fetch_swebench_task.py sympy__sympy-13480 --output task.json
+uv run python -m agent_swebench --task-file task.json --output solution.json
+```
+
+It pulls the task's image (about 4 GB for this one), starts a container and removes it when done. Other SWE-bench Verified IDs use the same format; the three in the results table are the ones tested.
+
+</details>
+
+<details>
+<summary><b>Other commands and providers</b></summary>
+
+Write and test one function (MBPP):
+
+```bash
+uv run python -m agent_mbpp --task-file tests/fixtures/mbpp_sample.json --output solution.json
+```
+
+For another model, add `--model-name` and `--provider-url` to any command, including the demo. [`configs/providers.json`](configs/providers.json) lists the providers already set up.
+
+</details>
+
+---
+
+## How it works
+
 ```mermaid
 flowchart LR
     I["GitHub issue"] --> P["<b>Patchsmith</b><br/>think · write Python · run · observe"]
@@ -25,9 +74,7 @@ flowchart LR
     T -.->|"no: next step"| P
 ```
 
----
-
-## Why Python instead of JSON tool calls?
+### Why Python instead of JSON tool calls?
 
 Most agents make the model fill in one JSON form per step. Patchsmith asks for **code**. Tools are ordinary Python functions, so one step can loop, branch and combine results.
 
@@ -64,7 +111,7 @@ The model's code runs in a **sandbox written from scratch** (no RestrictedPython
 
 ---
 
-## One real run
+## A real bug in SymPy, fixed in 5 steps
 
 `sympy__sympy-13480`: `coth(log(tan(x))).subs(x, 2)` crashes with `NameError: name 'cotm' is not defined`.
 Model: `qwen3.8-27b` on Groq's free tier. Every step of [the committed trace](benchmarks/qwen3.8-27b/sympy__sympy-13480/solution.json), paths shortened:
@@ -86,7 +133,7 @@ Grader: PASSED   ·   5 steps   ·   10,131 tokens in / 250 out   ·   29 s
 
 ## Results
 
-**SWE-bench Verified**, 3 real GitHub issues, free-tier models only. The grader applies each patch in a fresh container and runs the task's tests.
+**SWE-bench Verified**, 3 real GitHub issues, free-tier models only. Each patch is graded in a fresh container.
 
 | Model | sympy‑13480 | sympy‑14711 | xarray‑4629 | Solved |
 |:---|:-:|:-:|:-:|:-:|
@@ -94,16 +141,12 @@ Grader: PASSED   ·   5 steps   ·   10,131 tokens in / 250 out   ·   29 s
 | Groq · `qwen3.8-27b` | ✅ | ✅ | ✅ | **3/3** |
 | Gemini · `3.1-flash-lite` | ✅ | ✅ | ✅ | **3/3** |
 | Gemini · `3.5-flash-lite` | ✅ | ❌ | ✅ | 2/3 |
-| Groq · `gpt-oss-20b` | – | – | – | 0/3 *(API rejects its replies)* |
-| Gemini · `3-flash-preview` | ✅† | ❌ | ❌ | 1/3 *(daily quota, `429`)* |
-| Gemini · `3.5-flash` | ✅† | ❌ | ❌ | 1/3 *(daily quota, `429`)* |
-| OpenRouter · `nemotron-3-ultra` | ❌ | ❌ | ✅† | 1/3 *(slow; one fix lost to an [agent bug](BENCHMARK_REPORT.md#failure-analysis), since fixed)* |
 
-**MBPP**, 50 tasks with `gpt-oss-120b`: **43 solved**, 23 of them in a single step. All 7 failures ran out of output budget before submitting.
+Four more models solved 0 or 1 of 3, held back by daily quotas, an API that rejected the replies, or slow responses plus an agent bug that is now fixed. [**The full report**](BENCHMARK_REPORT.md) covers all 8, with failure analysis and two ablations.
 
-† The run ended on an API error or the deadline, and the agent submitted its current diff as a fallback; the grader accepted it. The model did not call `final_answer` itself.
+**MBPP**, 50 short tasks with `gpt-oss-120b`: **43 solved**, 23 of them in a single step.
 
-Three issues is a smoke test, not a leaderboard. The agent can also run the task's own tests while it works, which official SWE-bench runs keep hidden, so do not compare these with leaderboard scores. [**BENCHMARK_REPORT.md**](BENCHMARK_REPORT.md) has the per-task numbers, provider reliability, failure analysis and two ablations.
+> Three issues is a smoke test. The agent can also run the task's own tests while it works, which official SWE-bench runs keep hidden, so these are not leaderboard scores.
 
 ---
 
@@ -114,7 +157,7 @@ flowchart LR
     subgraph host["Host"]
         L["Agent loop"]
         P["LLM client<br/>key rotation · retries"]
-        W["Sandbox worker<br/>rlimits · audit hook"]
+        W["Sandbox worker<br/>memory limit · audit hook"]
         B["MCP bridge"]
     end
     API["OpenAI-compatible API<br/>Groq · Gemini · OpenRouter"]
@@ -129,7 +172,7 @@ flowchart LR
 
 | | |
 |---|---|
-| 🔒 **Sandbox** | AST denylist · import allowlist · path guard · [PEP 578](https://peps.python.org/pep-0578/) audit hook · memory/CPU limits · hard kill and respawn · empty environment. 23 escape tests. |
+| 🔒 **Sandbox** | AST denylist · import allowlist · path guard · [PEP 578](https://peps.python.org/pep-0578/) audit hook · memory and time limits · hard kill and respawn · empty environment. 23 escape tests. |
 | 🛠 **9 repo tools** | `read_file` · `edit_file` · `search_code` · `run_tests` · `get_patch` · and four more, over `docker exec`. `edit_file` needs exactly one match and rejects edits that break Python syntax. |
 | 🔁 **Agent loop** | Token budget checked before every call · old observations trimmed to fit free-tier limits · an empty patch is refused · a patch retyped by the model is replaced with the repo's real diff · `solution.json` written after every step. |
 | 🌐 **Providers** | Any OpenAI-compatible API · multi-key rotation · `Retry-After` · deadline-bounded backoff. |
@@ -147,53 +190,8 @@ while True: pass                        →  Timeout (output + variables kept)
 
 ---
 
-## Try it
-
-```bash
-git clone https://github.com/aminoqr/patchsmith && cd patchsmith
-uv sync
-uv run pytest -q          # 330 tests, offline, no API key needed
-uv run sandbox            # REPL: try to escape the sandbox
-```
-
-**Watch it fix a bug** (about 20 seconds, no Docker). Put a free [Groq key](https://console.groq.com/keys) in `.env` (`cp .env.example .env`, then `GROQ_API_KEY=…`):
-
-```bash
-scripts/demo.sh
-```
-
-It gives the agent a small package where `format_duration(3600)` returns `'60m'`, then prints the patch and the tests before and after:
-
-```diff
-     for name, size in UNITS:
--        if seconds > size:
-+        if seconds >= size:
-```
-```text
-Tests before:  7 failed, 3 passed
-Tests after:   10 passed
-```
-
-**Run a real SWE-bench issue** (needs Docker, downloads the task's image):
-
-```bash
-uv run --script scripts/fetch_swebench_task.py sympy__sympy-13480 --output task.json
-uv run python -m agent_swebench --task-file task.json --output solution.json
-```
-
-Patchsmith starts the container and removes it when done. Other SWE-bench Verified IDs use the same format; the three in the table are the ones tested.
-
-**Write and test one function** (MBPP):
-
-```bash
-uv run python -m agent_mbpp --task-file tests/fixtures/mbpp_sample.json --output solution.json
-```
-
-Other providers: add `--model-name` and `--provider-url` to any of these. [`configs/providers.json`](configs/providers.json) lists the ones already set up.
-
----
-
-## Layout
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
 patchsmith/
@@ -205,7 +203,9 @@ patchsmith/
 agent_swebench/  SWE-bench CLI          agent_mbpp/   MBPP CLI
 mcp_tools_*.py   MCP tool servers       benchmarks/   every graded run, as traces
 examples/        the demo repo and its issue
-tests/           330 tests, including a scripted local model so CI needs no API key or Docker
+tests/           332 tests, including a scripted local model so CI needs no API key or Docker
 ```
+
+</details>
 
 MIT licensed.

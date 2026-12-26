@@ -25,6 +25,7 @@ from patchsmith.swebench.tools import Toolbox
 mcp = FastMCP(
     "patchsmith-swebench",
     instructions="Tools for fixing a GitHub issue in the repository at /testbed.",
+    log_level="WARNING",  # one INFO line per tool call would bury the agent's own progress
 )
 
 _toolbox: Optional[Toolbox] = None
