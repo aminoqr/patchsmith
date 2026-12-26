@@ -95,9 +95,13 @@ Grader: PASSED   ·   5 steps   ·   10,131 tokens in / 250 out   ·   29 s
 | Gemini · `3.1-flash-lite` | ✅ | ✅ | ✅ | **3/3** |
 | Gemini · `3.5-flash-lite` | ✅ | ❌ | ✅ | 2/3 |
 | Groq · `gpt-oss-20b` | – | – | – | 0/3 *(API rejects its replies)* |
-| Gemini · `3.5-flash` | – | – | – | 0/3 *(free quota: 20 requests/day)* |
+| Gemini · `3-flash-preview` | ✅† | ❌ | ❌ | 1/3 *(daily quota, `429`)* |
+| Gemini · `3.5-flash` | ✅† | ❌ | ❌ | 1/3 *(daily quota, `429`)* |
+| OpenRouter · `nemotron-3-ultra` | ❌ | ❌ | ✅† | 1/3 *(about 50 s per response)* |
 
 **MBPP**, 50 tasks with `gpt-oss-120b`: **43 solved**, 23 of them in a single step. All 7 failures ran out of output budget before submitting.
+
+† The run ended on an API error or the deadline, and the agent submitted its current diff as a fallback; the grader accepted it. The model did not call `final_answer` itself.
 
 Three issues is a smoke test, not a leaderboard. [**BENCHMARK_REPORT.md**](BENCHMARK_REPORT.md) has the per-task numbers, provider reliability, failure analysis and two ablations.
 
