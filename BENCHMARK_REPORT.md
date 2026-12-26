@@ -1,6 +1,6 @@
 # Benchmark report
 
-Runs from 9–10 December 2026. Every table below is printed by `scripts/make_report.py` from the committed traces in [`benchmarks/`](benchmarks/), and every verdict was re-graded one task at a time with `scripts/revalidate_benchmarks.sh`.
+Runs from 9 to 23 December 2026. Every table below is printed by `scripts/make_report.py` from the committed traces in [`benchmarks/`](benchmarks/), and every verdict was re-graded one task at a time with `scripts/revalidate_benchmarks.sh` (the re-grade changed none of them).
 
 **Read this as a smoke test across models, not a leaderboard.** Three tasks, one run each. Temperature 0, but the providers are not deterministic.
 
@@ -10,11 +10,11 @@ Runs from 9–10 December 2026. Every table below is printed by `scripts/make_re
 
 | | |
 |---|---|
-| Tasks | `sympy__sympy-13480`, `sympy__sympy-14711`, `pydata__xarray-4629` from SWE-bench Verified: the recommended starter set, two repos, two test runners (sympy's `bin/test`, pytest) |
-| Pipeline | dump task → `run-agent 900` (hard kill at 900 s) → validate: the patch is applied in a fresh container, the task's tests run, and the trace's metrics are checked against the limits |
-| Limits | 30 steps · 300,000 input tokens · 10,000 output tokens · 900 s per task |
-| Agent margins | 285k / 9.5k tokens, 780 s deadline; the last 4 steps are kept verbatim, older observations are cut to 250 characters |
-| Models | 6 free-tier models on Groq and Google AI Studio, called through their OpenAI-compatible endpoints |
+| Tasks | `sympy__sympy-13480`, `sympy__sympy-14711`, `pydata__xarray-4629` from SWE-bench Verified: the subject's recommended starter set. Two repositories and two test runners (sympy's `bin/test`, pytest), so a model cannot pass by matching one repository's habits. All three are small, single-file fixes: the cheapest way to compare many models on a free-tier budget. |
+| Models | 8 models on 3 providers: **Groq** (`gpt-oss-120b`, `qwen3.8-27b`, `gpt-oss-20b`), **Google AI Studio** (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.5-flash`), **OpenRouter** (`nemotron-3-ultra`). All on free tiers, through OpenAI-compatible endpoints. |
+| Pipeline | dump task, `run-agent 900` (hard kill at 900 s), then validate: the patch is applied in a fresh container, the task's tests run, and the trace's metrics are checked against the limits. |
+| Limits | 30 steps, 300,000 input tokens, 10,000 output tokens, 900 s per task. |
+| Agent margins | 285k and 9.5k tokens, a 780 s deadline; the last 4 steps are kept verbatim and older observations are cut to 250 characters. |
 
 ---
 
@@ -26,8 +26,10 @@ Runs from 9–10 December 2026. Every table below is printed by `scripts/make_re
 | qwen3.8-27b | 3/3 | 7.0 | 18,229 | 456 | 106 s |
 | gemini-3.1-flash-lite | 3/3 | 14.7 | 57,566 | 2,210 | 72 s |
 | gemini-3.5-flash-lite | 2/3 | 13.3 | 53,698 | 2,405 | 46 s |
+| nemotron-3-ultra | 1/3 | 14.7 | 36,895 | 1,416 | 744 s |
+| gemini-3-flash-preview | 1/3 | 7.0 | 24,724 | 1,925 | 139 s |
+| gemini-3.5-flash | 1/3 | 5.3 | 15,063 | 1,100 | 350 s |
 | gpt-oss-20b | 0/3 | 0.0 | 0 | 0 | 0 s |
-| gemini-3.5-flash | 0/3 | 0.0 | 0 | 0 | 61 s |
 
 | Model | Task | Result | Iterations | Input tokens | Output tokens | Wall clock |
 |---|---|:---:|---:|---:|---:|---:|
@@ -43,14 +45,30 @@ Runs from 9–10 December 2026. Every table below is printed by `scripts/make_re
 | gemini-3.5-flash-lite | sympy__sympy-13480 | **PASS** | 6 | 13,102 | 348 | 33 s |
 | gemini-3.5-flash-lite | sympy__sympy-14711 | FAIL | 30 | 136,963 | 6,129 | 97 s |
 | gemini-3.5-flash-lite | pydata__xarray-4629 | **PASS** | 4 | 11,028 | 739 | 7 s |
+| nemotron-3-ultra | sympy__sympy-13480 | FAIL | 16 | 38,351 | 1,684 | 716 s |
+| nemotron-3-ultra | sympy__sympy-14711 | FAIL | 15 | 34,113 | 1,046 | 807 s |
+| nemotron-3-ultra | pydata__xarray-4629 | **PASS** | 13 | 38,220 | 1,517 | 710 s |
+| gemini-3-flash-preview | sympy__sympy-13480 | **PASS** | 21 | 74,171 | 5,776 | 296 s |
+| gemini-3-flash-preview | sympy__sympy-14711 | FAIL | 0 | 0 | 0 | 61 s |
+| gemini-3-flash-preview | pydata__xarray-4629 | FAIL | 0 | 0 | 0 | 61 s |
+| gemini-3.5-flash | sympy__sympy-13480 | **PASS** | 13 | 40,112 | 1,775 | 791 s |
+| gemini-3.5-flash | sympy__sympy-14711 | FAIL | 3 | 5,077 | 1,525 | 198 s |
+| gemini-3.5-flash | pydata__xarray-4629 | FAIL | 0 | 0 | 0 | 61 s |
 | gpt-oss-20b | sympy__sympy-13480 | FAIL | 0 | 0 | 0 | 0 s |
 | gpt-oss-20b | sympy__sympy-14711 | FAIL | 0 | 0 | 0 | 1 s |
 | gpt-oss-20b | pydata__xarray-4629 | FAIL | 0 | 0 | 0 | 0 s |
-| gemini-3.5-flash | sympy__sympy-13480 | FAIL | 0 | 0 | 0 | 61 s |
-| gemini-3.5-flash | sympy__sympy-14711 | FAIL | 0 | 0 | 0 | 61 s |
-| gemini-3.5-flash | pydata__xarray-4629 | FAIL | 0 | 0 | 0 | 61 s |
 
-Every PASS stayed inside all four limits. The largest run (gemini-3.1-flash-lite on xarray) used 44% of the input budget.
+Every run stayed inside all four limits. The longest took 807 s of the 900 s allowed, and the largest used 46% of the input budget.
+
+**Read the PASS rows carefully.** In three runs the model never called `final_answer`: the agent ended on an API error or the deadline, and submitted the repository's current diff as a best-effort patch. The grader accepted all three patches, so they count as PASS, but the model did not finish the job itself.
+
+| Model | Task | How the run ended |
+|---|---|---|
+| gemini-3.5-flash | sympy__sympy-13480 | deadline (791 s of a 780 s budget); fallback patch passed |
+| gemini-3-flash-preview | sympy__sympy-13480 | `429` after 21 steps; fallback patch passed |
+| nemotron-3-ultra | pydata__xarray-4629 | HTTP 5xx after 13 steps; fallback patch passed |
+
+Without those three, the solved counts for those models would be 0/3, 0/3 and 0/3.
 
 ---
 
@@ -62,14 +80,17 @@ Every PASS stayed inside all four limits. The largest run (gemini-3.1-flash-lite
 | qwen3.8-27b | api.groq.com | 12.7 s | 34 | 13 | 0/3 | 62% |
 | gemini-3.1-flash-lite | generativelanguage.googleapis.com | 3.9 s | 45 | 1 | 0/3 | 98% |
 | gemini-3.5-flash-lite | generativelanguage.googleapis.com | 2.4 s | 42 | 2 | 0/3 | 95% |
+| nemotron-3-ultra | openrouter.ai | 50.0 s | 48 | 4 | 1/3 | 90% |
+| gemini-3-flash-preview | generativelanguage.googleapis.com | 11.1 s | 26 | 5 | 3/3 | 72% |
+| gemini-3.5-flash | generativelanguage.googleapis.com | 57.5 s | 23 | 7 | 2/3 | 64% |
 | gpt-oss-20b | - | - | 0 | 0 | 3/3 | 0% |
-| gemini-3.5-flash | - | - | 0 | 0 | 3/3 | 0% |
 
-*Availability* = answered calls ÷ (answered calls + retries + runs ended by an API error).
+*Availability* = answered calls divided by (answered calls + retries + runs ended by an API error).
 
-- **Groq rate limits.** The free tier allows 8,000 tokens per minute per model. A SWE-bench step sends 1–5k tokens, so two quick steps can hit the limit. The client waits for `Retry-After` within the task deadline: 22 retries across 6 runs, and no run failed because of them. Context trimming exists for this limit.
+- **Groq rate limits.** The free tier allows 8,000 tokens per minute per model. A SWE-bench step sends 1 to 5k tokens, so two quick steps can hit the limit. The client waits for `Retry-After` within the task deadline: 22 retries across 6 runs, and no run failed because of them. Context trimming exists for this limit.
 - **gpt-oss-20b: rejected at step 1, every time.** Groq returns `HTTP 400 tool_use_failed: Tool choice is none, but model called a tool`. The model sees Python functions described in the prompt and emits a native function call instead of text, and the API refuses a tool call when no tools are declared. The 120b model never did this.
-- **gemini-3.5-flash: quota.** Its free tier allows 20 requests per day, and they were spent by a first run that was aborted. All three tasks ended with `429` after 4 attempts. This says nothing about the model, only about what a free tier can sustain.
+- **Gemini daily quotas.** `gemini-3.5-flash` and `gemini-3-flash-preview` allow few requests per day on the free tier. Both ended runs with `429` after four attempts, `gemini-3.5-flash` on 2 of 3 tasks and `gemini-3-flash-preview` on all 3 (one after 21 working steps). A first attempt on `gemini-3.5-flash` on 9 December failed on all three tasks the same way ([`benchmarks/gemini-3.5-flash-first-attempt`](benchmarks/gemini-3.5-flash-first-attempt)). `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` were not limited in the same way.
+- **OpenRouter is slow, not limited.** `nemotron-3-ultra` took 50 s per response on average, so one task needs 10 to 13 minutes: close to the 900 s kill, and one task passed the agent's 780 s deadline.
 
 ---
 
@@ -79,8 +100,6 @@ Two numbers that a pass/fail verdict hides:
 
 - **First touch:** the step at which the agent first reads or edits the file its final patch changes. Measures how fast it localises the bug.
 - **Submission lag:** steps between the first all-green `run_tests()` and the submit. 1 means it submitted right after seeing green tests; `-` means it submitted without a green run.
-
-gpt-oss-20b and gemini-3.5-flash took no steps, so they are left out.
 
 | Model | Task | Result | First touch of the patched file | Steps from green tests to submit |
 |---|---|:---:|---:|---:|
@@ -96,10 +115,23 @@ gpt-oss-20b and gemini-3.5-flash took no steps, so they are left out.
 | gemini-3.5-flash-lite | sympy__sympy-13480 | PASS | 1 | 3 |
 | gemini-3.5-flash-lite | sympy__sympy-14711 | FAIL | - | - |
 | gemini-3.5-flash-lite | pydata__xarray-4629 | PASS | 1 | - |
+| nemotron-3-ultra | sympy__sympy-13480 | FAIL | 2 | 7 |
+| nemotron-3-ultra | sympy__sympy-14711 | FAIL | - | - |
+| nemotron-3-ultra | pydata__xarray-4629 | PASS | 2 | - |
+| gemini-3-flash-preview | sympy__sympy-13480 | PASS | 1 | - |
+| gemini-3-flash-preview | sympy__sympy-14711 | FAIL | - | - |
+| gemini-3-flash-preview | pydata__xarray-4629 | FAIL | - | - |
+| gemini-3.5-flash | sympy__sympy-13480 | PASS | 2 | - |
+| gemini-3.5-flash | sympy__sympy-14711 | FAIL | - | - |
+| gemini-3.5-flash | pydata__xarray-4629 | FAIL | - | - |
+| gpt-oss-20b | sympy__sympy-13480 | FAIL | - | - |
+| gpt-oss-20b | sympy__sympy-14711 | FAIL | - | - |
+| gpt-oss-20b | pydata__xarray-4629 | FAIL | - | - |
 
 - qwen3.8-27b and gpt-oss-120b submit on the step after green tests, every time.
 - gemini-3.1-flash-lite saw green tests on xarray at step 14, then spent 14 more steps hunting for a test named in the issue and writing its own in `/tmp`. 63% of its 132k input tokens came after the tests were already green.
 - gpt-oss-120b's late first touch on 13480 (step 9) is not slow search. Its first 7 steps came back empty: see below.
+- nemotron-3-ultra on 13480 saw green tests and still failed the grader. Its patch rewrites the line `return coth(x)` with identical visible text and leaves the typo `cotm` in place. The task's existing tests pass with or without the fix, so `run_tests()` could not warn it. It also typed the diff into `final_answer()` by hand at step 16, where the other models call `get_patch()`.
 
 ---
 
@@ -120,7 +152,7 @@ Not fixed by this: **gpt-oss-120b returns 8 empty steps out of 22**. Each spent 
 
 ## Ablation 2: removing three tools
 
-Across the 153 tool calls of the four working models, `list_files`, `search_function_or_class_definition_in_code` and `find_references` were called **2 times in total**: `run_command` (40), `read_file` (32) and `search_code` (23) did the navigation. So: does hiding the three change anything?
+Across the 280 tool calls of the seven models that took steps, `list_files`, `search_function_or_class_definition_in_code` and `find_references` were called **6 times in total**: `read_file` (94), `run_command` (55) and `search_code` (36) did the navigation. So: does hiding the three change anything?
 
 | Model | Solved | Avg iterations | Avg input tokens | Avg output tokens | Avg time |
 |---|:---:|---:|---:|---:|---:|
@@ -152,10 +184,23 @@ Same tasks solved, input tokens about equal, two more steps per task. The prompt
 
 ## Conclusions
 
-1. Three free models solve all three tasks, using 10k–133k input tokens per task (under 45% of the budget). Free tiers are enough to run this agent end to end.
-2. Efficiency is mostly behaviour: gpt-oss-120b and qwen3.8-27b submit as soon as tests pass and average 14–18k input tokens per task. The two Gemini flash-lite models average 54–58k, spent on re-reading and extra verification.
-3. Two of six models never got to work, for reasons outside the agent (API format, quota). On free tiers, reliability is part of choosing a model.
+**Model for the final pipeline: `openai/gpt-oss-120b` on Groq.** It solved 3/3, with the fewest tokens of any model (14k input per task on average), a 39 s average per task, and no run ended by an API error. It also solved 43 of 50 MBPP tasks. It is the default in `configs/providers.json`.
+
+**Fallbacks:** `qwen3.8-27b` on Groq (3/3, but 12.7 s per response, so 106 s per task) and `gemini-3.1-flash-lite` on Google (3/3 and 98% availability, but 4 times the tokens). The second one is on a different provider with its own quota, which matters if Groq is rate-limited during an evaluation.
+
+**Models to disregard, and why**
+- `gpt-oss-20b`: Groq's API rejects its replies at step 1 (HTTP 400), so it cannot run in this agent.
+- `gemini-3.5-flash` and `gemini-3-flash-preview`: their free quotas run out within one task, so they cannot finish a three-task run. This says nothing about the models themselves.
+- `nemotron-3-ultra`: 1/3, and about 50 s per response, so one task takes 10 to 13 minutes. That is too close to the 900 s kill to be dependable.
+- `gemini-3.5-flash-lite`: 2/3 (it never edits the file on 14711). It stays as the baseline for the ablations.
+
+**What the data supports**
+1. Three free models solve all three tasks, using 10k to 133k input tokens per task. Free tiers are enough to run this agent end to end.
+2. Efficiency is mostly behaviour: gpt-oss-120b and qwen3.8-27b submit as soon as tests pass and average 14k to 18k input tokens per task. The two Gemini flash-lite models average 54k to 58k, spent on re-reading and extra verification.
+3. Free-tier availability decided more outcomes than model quality: of the five models that did not solve 3/3, three were stopped by a quota or an API rejection.
 4. On this sample, removing a third of the toolset changed neither the solved tasks nor the input tokens.
+
+**What it does not support:** a ranking among models that differ by one task out of three, or any claim about harder tasks.
 
 ---
 
