@@ -131,6 +131,12 @@ class KeyPool:
                 )
             self._sleep(max(0.0, wake_at - now))
 
+    def ready_in(self) -> float:
+        """Seconds until a key can be used: 0 for now, infinity if all are dead."""
+        now = self._clock()
+        waits = [max(0.0, key.cooldown_until - now) for key in self.keys if not key.is_dead]
+        return min(waits, default=float("inf"))
+
     def report_rate_limited(self, key: KeyState, retry_after: Optional[float] = None) -> None:
         """A 429: park this key for `Retry-After` seconds, or a default guess."""
         wait = self.default_cooldown if retry_after is None else max(0.0, retry_after)

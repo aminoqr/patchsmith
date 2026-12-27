@@ -21,7 +21,7 @@ from patchsmith.agent import Agent, SolutionWriter, build_prelude, build_system_
 from patchsmith.agent.output import build_solution
 from patchsmith.agent.prompts import build_task_message
 from patchsmith.config import ConfigError, load_env_file, load_json_model
-from patchsmith.llm import KeyPool, OpenAICompatibleClient, choose_model, load_providers
+from patchsmith.llm import FallbackClient, KeyPool, OpenAICompatibleClient, choose_models, load_providers
 from patchsmith.mcp_client.bridge import MCPBridge, MCPError
 from patchsmith.models import AgentConfig, MBPPTaskInput, SandboxConfig
 from patchsmith.sandbox.controller import Sandbox
@@ -116,19 +116,23 @@ def _build(args: argparse.Namespace):
     if args.reasoning_effort is not None:
         agent_config = agent_config.model_copy(update={"reasoning_effort": args.reasoning_effort})
 
-    provider, model = choose_model(
+    models = choose_models(
         load_providers(args.providers), args.provider_url, args.model_name,
         preferred=agent_config.preferred_models,
     )
-    pool = KeyPool.from_env(provider)
-
-    client = OpenAICompatibleClient(
-        provider.base_url,
-        model,
-        pool,
-        temperature=agent_config.temperature,
-        read_timeout=min(60.0, agent_config.deadline_seconds),
-        reasoning_effort=agent_config.reasoning_effort,
+    client = FallbackClient(
+        [
+            OpenAICompatibleClient(
+                provider.base_url,
+                model,
+                KeyPool.from_env(provider),
+                temperature=agent_config.temperature,
+                read_timeout=min(60.0, agent_config.deadline_seconds),
+                reasoning_effort=agent_config.reasoning_effort,
+            )
+            for provider, model in models
+        ],
+        on_switch=lambda line: print(f"  {line}", file=sys.stderr),
     )
     return agent_config, client, args.mcp_stdio
 

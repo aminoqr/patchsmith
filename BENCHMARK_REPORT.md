@@ -1,6 +1,6 @@
 # Benchmark report
 
-Runs from 9 to 23 December 2026. Every table below is printed by `scripts/make_report.py` from the committed traces in [`benchmarks/`](benchmarks/), and every verdict was re-graded one task at a time with `scripts/revalidate_benchmarks.sh` (the re-grade changed none of them).
+Runs from 9 to 23 December 2026. Every table below is printed by `scripts/make_report.py` from the committed traces in [`benchmarks/`](benchmarks/), and every verdict was re-graded one task at a time with `scripts/revalidate_benchmarks.sh` (the re-grade changed none of them). Runs added on 27 December are marked as such and were graded once.
 
 **Read this as a smoke test across models, not a leaderboard.** Three tasks, one run each. Temperature 0, but the providers are not deterministic.
 
@@ -32,6 +32,22 @@ Runs from 9 to 23 December 2026. Every table below is printed by `scripts/make_r
 | gemini-3-flash-preview | 1/3 | 7.0 | 24,724 | 1,925 | 139 s |
 | gemini-3.5-flash | 1/3 | 5.3 | 15,063 | 1,100 | 350 s |
 | gpt-oss-20b | 0/3 | 0.0 | 0 | 0 | 0 s |
+
+### Seven more issues with the default model
+
+On 27 December, `gemini-3.1-flash-lite` ran on seven issues no model had been run on before, with the current code (new prompt example, no network in the container). Each ran once and was graded once. Traces: [`benchmarks/gemini-3.1-flash-lite-more/`](benchmarks/gemini-3.1-flash-lite-more/).
+
+| Task | Result | Iterations | Input tokens | Output tokens | Wall clock |
+|---|:---:|---:|---:|---:|---:|
+| django__django-11066 | **PASS** | 8 | 24,600 | 652 | 27 s |
+| sympy__sympy-18189 | **PASS** | 10 | 33,949 | 1,432 | 120 s |
+| scikit-learn__scikit-learn-13439 | **PASS** | 11 | 39,038 | 2,840 | 35 s |
+| django__django-13023 | **PASS** | 16 | 54,573 | 2,803 | 42 s |
+| django__django-11133 | **PASS** | 14 | 44,264 | 2,457 | 37 s |
+| django__django-15572 | **PASS** | 10 | 32,530 | 2,101 | 47 s |
+| django__django-15127 | **PASS** | 13 | 54,612 | 4,049 | 59 s |
+
+The last four were drawn at random (seed 42) from the 135 issues marked "<15 min fix" in django, sympy, scikit-learn, requests and pydata. All seven are easy, single-file fixes, so 7/7 says nothing about harder ones. gpt-oss-120b was meant to run on the same seven, but its daily quota (100 requests) was already spent and it made no calls.
 
 | Model | Task | Result | Iterations | Input tokens | Output tokens | Wall clock |
 |---|---|:---:|---:|---:|---:|---:|
@@ -193,15 +209,17 @@ On 27 December the prompt gained a full Thought, Code, Observation example, and 
 
 To check that choice, Gemini then ran on 69 tasks no model had been tried on: 62 solved (90%), so 48/50 was a little lucky. Over all 119 tasks it solved **110 (92%)**. Of the 7 new failures, 4 ran out of output tokens and 3 passed the visible tests but failed the hidden one.
 
-**Changes since the SWE-bench runs above.** The prompt example was added and task containers lost their network access after those runs, which were not repeated. Two spot checks with the new code passed the grader: gemini-3.5-flash-lite on sympy-13480 (5 steps) and xarray-4629 (14 steps).
+**Changes since the SWE-bench runs above.** The prompt example was added and task containers lost their network access after those runs, which were not repeated. With the new code, gemini-3.5-flash-lite passed sympy-13480 (5 steps) and xarray-4629 (14 steps), and gemini-3.1-flash-lite passed the [seven other issues](#seven-more-issues-with-the-default-model).
+
+**Running out of quota mid-task.** The agent now moves to the next model that has a key. In a test on sympy-14711 that started on Groq, both Groq models hit their daily limit within two steps, two Gemini models finished the job, and the patch passed.
 
 ---
 
 ## Conclusions
 
-**Model for the final pipeline: `openai/gpt-oss-120b` on Groq.** It solved 3/3, with the fewest tokens of any model (14k input per task on average), a 39 s average per task, and no run ended by an API error. It is the default in `configs/providers.json`. For MBPP the default is `gemini-3.1-flash-lite` (110 of 119 tasks), set in `configs/agent_mbpp.json`. If the default's provider has no key, the first provider that has one is used.
+**Model for the final pipeline: `gemini-3.1-flash-lite` on Google AI Studio.** It solved all 10 SWE-bench issues it was given and 110 of 119 MBPP tasks, and no run ended by an API error. It is the default for both agents (`preferred_models` in `configs/`).
 
-**Fallbacks:** `qwen3.8-27b` on Groq (3/3, but 12.7 s per response, so 106 s per task) and `gemini-3.1-flash-lite` on Google (3/3 and 98% availability, but 4 times the tokens). The second one is on a different provider with its own quota, which matters if Groq is rate-limited.
+**Fallbacks, used automatically when a quota runs out:** `gpt-oss-120b` on Groq (3/3, with the fewest tokens: 14k input per task on average), then `qwen3.8-27b` on Groq (3/3, but 12.7 s per response). gpt-oss-120b was the first choice until I ran into Groq's limit of 100 requests a day per model, which one benchmark session uses up. A model named with `--model-name` is never swapped, so benchmark rows do not mix models.
 
 **Models to disregard, and why**
 - `gpt-oss-20b`: Groq's API rejects its replies at step 1 (HTTP 400), so it cannot run in this agent.

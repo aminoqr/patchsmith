@@ -131,7 +131,7 @@ class AgentConfig(BaseModel):
     )
     preferred_models: List[str] = Field(
         default_factory=list,
-        description="Best first; used when no model is named, if a provider with a key lists it",
+        description="Tried first when no model is named; the other models with a key are fallbacks",
     )
     stop: List[str] = Field(
         default_factory=lambda: ["<end_code>", "Observation:"],

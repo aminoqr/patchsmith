@@ -5,14 +5,14 @@
 <p align="center">
   <img src="https://img.shields.io/badge/SWE--bench-3%2F3%20·%203%20free%20models-2ea44f?style=for-the-badge" alt="SWE-bench 3/3 with 3 free models" />
   <img src="https://img.shields.io/badge/MBPP-110%2F119-2ea44f?style=for-the-badge" alt="MBPP 110/119" />
-  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=367%20tests&style=for-the-badge" alt="367 tests, CI status" /></a>
+  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=373%20tests&style=for-the-badge" alt="373 tests, CI status" /></a>
   <img src="https://img.shields.io/badge/agent%20frameworks-0-b60205?style=for-the-badge" alt="0 agent frameworks" />
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.10-3776AB?logo=python&logoColor=white" alt="Python 3.10" />
   <img src="https://img.shields.io/badge/deps-httpx%20·%20pydantic%20·%20mcp-555" alt="3 runtime deps" />
-  <img src="https://img.shields.io/badge/source-5.3k%20LOC-informational" alt="5.3k source lines" />
+  <img src="https://img.shields.io/badge/source-5.5k%20LOC-informational" alt="5.5k source lines" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT" />
 </p>
 
@@ -33,7 +33,7 @@ scripts/demo.sh           # watch it fix the bug above
 
 ```bash
 uv run sandbox            # try to escape the sandbox, no key needed
-uv run pytest -q          # 367 tests, offline
+uv run pytest -q          # 373 tests, offline
 ```
 
 <details>
@@ -57,7 +57,7 @@ Write and test one function (MBPP):
 uv run python -m agent_mbpp --task-file tests/fixtures/mbpp_sample.json --output solution.json
 ```
 
-For another model, add `--model-name` and `--provider-url` to any command, including the demo. [`configs/providers.json`](configs/providers.json) lists the providers already set up.
+Without flags, the agent starts with `gemini-3.1-flash-lite` if you have a Gemini key and moves to the next model when a quota runs out. To pin one model, add `--model-name` and `--provider-url` to any command, including the demo. [`configs/providers.json`](configs/providers.json) lists the providers already set up.
 
 </details>
 
@@ -142,11 +142,13 @@ Grader: PASSED   ·   5 steps   ·   10,131 tokens in / 250 out   ·   29 s
 | Gemini · `3.1-flash-lite` | ✅ | ✅ | ✅ | **3/3** |
 | Gemini · `3.5-flash-lite` | ✅ | ❌ | ✅ | 2/3 |
 
+The default model, `gemini-3.1-flash-lite`, then solved **7 of 7** more issues from django, scikit-learn and sympy, four of them picked at random.
+
 Four more models solved 0 or 1 of 3, held back by daily quotas, an API that rejected the replies, or slow responses plus an agent bug that is now fixed. [**The full report**](BENCHMARK_REPORT.md) covers all 8, with failure analysis and two ablations.
 
 **MBPP**, 119 short tasks with `gemini-3.1-flash-lite`: **110 solved** (92%).
 
-> Three issues is a smoke test. The agent can also run the task's own tests while it works, which official SWE-bench runs keep hidden, so these are not leaderboard scores.
+> A handful of easy issues is a smoke test. The agent can also run the task's own tests while it works, which official SWE-bench runs keep hidden, so these are not leaderboard scores.
 
 ---
 
@@ -175,7 +177,7 @@ flowchart LR
 | 🔒 **Sandbox** | Import allowlist · filtered module copies · AST denylist · path guard · [PEP 578](https://peps.python.org/pep-0578/) audit hook · memory and time limits · empty environment. Below all of that, **seccomp and Landlock** rules in the Linux kernel, in case a trick gets past Python. 49 escape tests. |
 | 🛠 **9 repo tools** | `read_file` · `edit_file` · `search_code` · `run_tests` · `get_patch` · and four more, over `docker exec` into a container with no network. `edit_file` needs exactly one match and rejects edits that break Python syntax. |
 | 🔁 **Agent loop** | Token budget checked before every call · old observations trimmed to fit free-tier limits · an empty patch is refused · a patch retyped by the model is replaced with the repo's real diff · `solution.json` written after every step. |
-| 🌐 **Providers** | Any OpenAI-compatible API · one key from any provider is enough · multi-key rotation · `Retry-After` · deadline-bounded backoff. |
+| 🌐 **Providers** | Any OpenAI-compatible API · one key from any provider is enough · switches model mid-task when a quota runs out · multi-key rotation · `Retry-After` · deadline-bounded backoff. |
 | 🧹 **Containers** | One per task, removed on exit, on `SIGTERM`, or by the next run if the owner died. |
 
 What the sandbox says when the model misbehaves:
@@ -196,14 +198,14 @@ while True: pass                        →  Timeout (output + variables kept)
 ```
 patchsmith/
   sandbox/       policy · module copies · audit hook · kernel rules · worker · controller · REPL
-  llm/           OpenAI-compatible client · key pool · retries
+  llm/           OpenAI-compatible client · key pool · retries · model fallback
   agent/         loop · budget · answer parsing · prompts · trace writer
   mcp_client/    sync bridge over the async MCP SDK
   swebench/      executors (local, docker exec) · 9 tools · container lifecycle
 agent_swebench/  SWE-bench CLI          agent_mbpp/   MBPP CLI
 mcp_tools_*.py   MCP tool servers       benchmarks/   every graded run, as traces
 examples/        the demo repo and its issue
-tests/           367 tests, including a scripted local model so CI needs no API key or Docker
+tests/           373 tests, including a scripted local model so CI needs no API key or Docker
 ```
 
 </details>

@@ -78,6 +78,7 @@ class OpenAICompatibleClient:
         self.retry = retry or RetryPolicy()
         self.extra_headers = dict(extra_headers or {})
         self.reasoning_effort = reasoning_effort
+        self.requests_sent = 0  # every HTTP request, answered or not
         self._clock = clock
         self._sleep = sleep
         self._rand = rand
@@ -111,6 +112,7 @@ class OpenAICompatibleClient:
                 raise LLMError(f"out of time before attempt {attempt}: {last_problem}")
             key = self.keys.next_key(deadline=deadline)
             self._announce(f"request {attempt} with {key}")
+            self.requests_sent += 1
             try:
                 response = self._http.post(
                     f"{self.base_url}/chat/completions",

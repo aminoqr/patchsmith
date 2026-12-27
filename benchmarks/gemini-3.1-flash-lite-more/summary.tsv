@@ -1,0 +1,8 @@
+task	verdict	iterations	input_tokens	output_tokens	seconds	requests	retries
+django__django-11066	PASS	8	24600	652	27.0	8	0
+sympy__sympy-18189	PASS	10	33949	1432	120.0	10	0
+scikit-learn__scikit-learn-13439	PASS	11	39038	2840	34.5	11	0
+django__django-13023	PASS	16	54573	2803	41.5	16	0
+django__django-11133	PASS	14	44264	2457	36.7	14	0
+django__django-15572	PASS	10	32530	2101	46.9	10	0
+django__django-15127	PASS	13	54612	4049	58.8	13	0

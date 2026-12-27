@@ -14,12 +14,13 @@ from patchsmith.llm import (
     AllKeysExhausted,
     ChatMessage,
     FakeLLM,
+    FallbackClient,
     KeyPool,
     LLMError,
     LLMResponse,
     OpenAICompatibleClient,
     ProvidersFile,
-    choose_model,
+    choose_models,
     load_providers,
     mask,
     resolve_provider,
@@ -410,26 +411,123 @@ def test_no_url_means_the_first_provider_with_a_key():
 
 
 GROQ, GEMINI = {"GROQ_API_KEY": KEY_1}, {"GEMINI_API_KEY": KEY_2}
+LITE = "gemini-3.1-flash-lite"
 
 
 @pytest.mark.parametrize(
     "asked, env, expected",
     [
-        ({}, GROQ, ("groq", "openai/gpt-oss-120b")),
-        ({}, GEMINI, ("google-ai-studio", "gemini-3.1-flash-lite")),
-        ({"preferred": ["qwen/qwen3.8-27b"]}, GROQ, ("groq", "qwen/qwen3.8-27b")),
+        ({}, GROQ, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]),
+        ({"preferred": ["qwen/qwen3.8-27b"]}, GROQ, ["qwen/qwen3.8-27b", "openai/gpt-oss-120b"]),
+        ({"preferred": [LITE]}, {**GROQ, **GEMINI},
+         [LITE, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "gemini-3.5-flash-lite"]),
         # The preferred model needs a key that is not there: use what there is.
-        ({"preferred": ["qwen/qwen3.8-27b"]}, GEMINI, ("google-ai-studio", "gemini-3.1-flash-lite")),
-        # A named model brings its own provider, and always beats the preference.
-        ({"model": "gemini-3.5-flash-lite", "preferred": ["qwen/qwen3.8-27b"]}, {**GROQ, **GEMINI},
-         ("google-ai-studio", "gemini-3.5-flash-lite")),
-        ({"model": "brand-new-model"}, GEMINI, ("google-ai-studio", "brand-new-model")),
-        ({"base_url": "https://api.groq.com/openai/v1"}, GEMINI, ("groq", "openai/gpt-oss-120b")),
+        ({"preferred": [LITE]}, GROQ, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]),
+        # Whatever the caller names is used alone.
+        ({"model": LITE, "preferred": ["qwen/qwen3.8-27b"]}, {**GROQ, **GEMINI}, [LITE]),
+        ({"model": "brand-new-model"}, GEMINI, ["brand-new-model"]),
+        ({"base_url": "https://api.groq.com/openai/v1"}, GEMINI, ["openai/gpt-oss-120b"]),
     ],
 )
-def test_the_model_fits_the_keys_that_are_set(asked, env, expected):
-    provider, model = choose_model(load_providers("configs/providers.json"), env=env, **asked)
-    assert (provider.name, model) == expected
+def test_the_models_fit_the_keys_that_are_set(asked, env, expected):
+    chosen = choose_models(load_providers("configs/providers.json"), env=env, **asked)
+    assert [model for _provider, model in chosen] == expected
+
+
+def test_a_named_model_brings_its_own_provider():
+    providers = load_providers("configs/providers.json")
+    [(provider, _model)] = choose_models(providers, model=LITE, env={**GROQ, **GEMINI})
+    assert provider.name == "google-ai-studio"
+
+
+# ----- FallbackClient --------------------------------------------------------
+
+
+def quota_spent(_request):
+    return httpx.Response(429, headers={"retry-after": "864"}, json={"error": "requests per day"})
+
+
+def answers(_request):
+    return httpx.Response(200, json={
+        "choices": [{"message": {"content": "hi"}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 5, "completion_tokens": 1},
+    })
+
+
+def fallback(clock, *handlers):
+    """A FallbackClient over models "m1", "m2", ... that all share one fake clock."""
+    clients = [
+        OpenAICompatibleClient(
+            URL, f"m{number}", KeyPool([("K", KEY_1)], clock=clock, sleep=clock.sleep),
+            transport=httpx.MockTransport(handler), clock=clock, sleep=clock.sleep,
+        )
+        for number, handler in enumerate(handlers, 1)
+    ]
+    switches = []
+    return FallbackClient(clients, clock=clock, on_switch=switches.append), switches
+
+
+def ask_any(client, clock):
+    return client.complete([ChatMessage("user", "hello")], deadline=clock() + 780)
+
+
+def test_a_spent_quota_switches_model_and_stays_there():
+    clock = FakeClock()
+    client, switches = fallback(clock, quota_spent, answers)
+    start = clock()
+
+    first, second = ask_any(client, clock), ask_any(client, clock)
+
+    assert (first.model, first.requests, first.retries) == ("m2", 2, 1)
+    assert (second.model, second.requests, second.retries) == ("m2", 1, 0)
+    assert len(switches) == 1 and "from m1 to m2" in switches[0]
+    assert clock() == start  # nobody waited for the 864 seconds
+
+
+def test_a_short_wait_does_not_switch():
+    calls = []
+
+    def busy_once(request):
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"retry-after": "20"})
+        return answers(request)
+
+    clock = FakeClock()
+    client, switches = fallback(clock, busy_once, answers)
+    assert ask_any(client, clock).model == "m1"
+    assert switches == []
+
+
+def test_a_rejected_request_also_moves_on():
+    clock = FakeClock()
+    client, _switches = fallback(clock, lambda _r: httpx.Response(402, text="pay"), answers)
+    assert ask_any(client, clock).model == "m2"
+
+
+def test_when_all_are_busy_it_waits_for_the_first_one_back():
+    clock = FakeClock()
+    start = clock()
+
+    def back_after(seconds):
+        def handler(request):
+            left = start + seconds - clock()
+            if left > 0:
+                return httpx.Response(429, headers={"retry-after": str(left)})
+            return answers(request)
+        return handler
+
+    client, _switches = fallback(clock, back_after(600), back_after(60))
+    assert ask_any(client, clock).model == "m2"
+    assert clock() == start + 60
+
+
+def test_when_nothing_works_the_error_names_every_model():
+    clock = FakeClock()
+    client, _switches = fallback(clock, quota_spent, quota_spent)
+    with pytest.raises(LLMError) as caught:
+        ask_any(client, clock)
+    assert "m1:" in str(caught.value) and "m2:" in str(caught.value)
 
 
 def test_an_unknown_url_lists_the_known_ones():

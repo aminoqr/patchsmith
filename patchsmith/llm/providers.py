@@ -83,33 +83,30 @@ def resolve_provider(
     raise ConfigError(f"Unknown provider URL {base_url}. Known URLs: {known}")
 
 
-def choose_model(
+def choose_models(
     providers: ProvidersFile,
     base_url: Optional[str] = None,
     model: Optional[str] = None,
     preferred: Sequence[str] = (),
     env: Optional[Mapping[str, str]] = None,
-) -> Tuple[ProviderConfig, str]:
-    """Pick the provider and model for a run.
+) -> List[Tuple[ProviderConfig, str]]:
+    """The models to use for a run, best first: the later ones are fallbacks.
 
-    What the caller asked for always wins. Whatever is left open is filled in
-    from the providers that have a key: first one that lists the wanted model,
-    or the earliest `preferred` model available, else the first of them.
+    A model or provider named by the caller is the only one used, so a benchmark
+    never mixes models by accident. Otherwise: every model listed by a provider
+    with a key, `preferred` ones first and the rest in file order.
     """
-    provider = resolve_provider(providers, base_url, env)
-    if base_url:
-        candidates = [provider]
-    else:
-        environment = os.environ if env is None else env
-        candidates = [p for p in providers.providers if p.has_key(environment)] or [provider]
-    for name in [model] if model else preferred:
-        for candidate in candidates:
-            if name in candidate.models:
-                return candidate, name
-    name = model or (provider.models[0] if provider.models else None)
-    if name is None:
-        raise ConfigError(f"provider '{provider.name}' lists no models; pass --model-name")
-    return provider, name
+    environment = os.environ if env is None else env
+    first = resolve_provider(providers, base_url, environment)
+    with_key = [p for p in providers.providers if p.has_key(environment)] or [first]
+    listed = [(p, name) for p in ([first] if base_url else with_key) for name in p.models]
+    if model:
+        return [pair for pair in listed if pair[1] == model][:1] or [(first, model)]
+    if not listed:
+        raise ConfigError(f"provider '{first.name}' lists no models; pass --model-name")
+    wanted = [pair for name in preferred for pair in listed if pair[1] == name]
+    ordered = wanted + [pair for pair in listed if pair not in wanted]
+    return ordered[:1] if base_url else ordered
 
 
 def _normalise(url: str) -> str:
