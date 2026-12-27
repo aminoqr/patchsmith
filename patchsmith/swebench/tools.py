@@ -77,6 +77,7 @@ class Toolbox:
     def __init__(self, executor, eval_script: str = ""):
         self.executor = executor
         self.root = executor.root.rstrip("/") or "/"
+        self.prefixes = (self.root, *getattr(executor, "aliases", ()), CONTAINER_ROOT)
         self.eval_script = eval_script
 
     # ----- paths -------------------------------------------------------
@@ -87,8 +88,8 @@ class Toolbox:
         Anything that would leave the repository is refused: a task
         must not touch anything else, and a `..` slip is the usual way.
         """
-        raw = (path or ".").strip() or "."
-        for prefix in (self.root, CONTAINER_ROOT):
+        raw = posixpath.normpath((path or ".").strip() or ".")
+        for prefix in self.prefixes:
             if raw == prefix:
                 raw = "."
                 break

@@ -128,7 +128,7 @@ def _from_python_fence(
     if unclosed:
         notes.append(
             "the last code block was never closed with ```, so I treated everything after the "
-            "opening fence as code (this usually means the answer was cut off)."
+            "opening fence as code (this usually means the answer was cut off). Send a shorter answer."
         )
     if other_languages:
         notes.append(f"I ignored the {', '.join(sorted(other_languages))} block(s).")

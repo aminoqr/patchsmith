@@ -205,3 +205,19 @@ def test_summarize_tests_reads_the_runner_summary_and_drops_warnings():
     assert out.startswith("Test run finished: tests finished: 44 passed, 1 exceptions")
     assert "test_coth E" in out and "NameError: name 'cotm'" in out
     assert "DeprecationWarning" not in out and "Mapping" not in out
+
+
+# ----- the repository path as the caller may write it -----------------------
+
+@pytest.mark.parametrize("spelling", ["dots", "symlink"])
+def test_paths_may_be_written_the_way_testbed_path_was(repo, tmp_path, spelling):
+    if spelling == "dots":
+        given = f"{tmp_path}/other/../repo"
+    else:
+        given = f"{tmp_path}/link"
+        Path(given).symlink_to(repo)
+    tools = Toolbox(LocalExecutor(given))
+    assert tools.resolve(f"{given}/calc/core.py") == f"{repo}/calc/core.py"
+    assert tools.resolve(given) == str(repo)
+    assert "def add" in tools.read_file(f"{given}/calc/core.py")
+    assert "outside the repository" in tools.read_file(f"{given}/../secret.txt")

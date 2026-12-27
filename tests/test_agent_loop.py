@@ -549,3 +549,12 @@ def test_a_refused_final_answer_is_feedback_not_success():
     assert solution.success and solution.solution == "diff --git a b"
     assert solution.iterations == 2
     assert "final_answer() was refused: the patch is empty" in solution.steps[0].sandbox_output
+
+
+def test_the_prompt_tells_the_model_not_to_waste_output_tokens():
+    """Without these rules the model retyped the tests in 113 of 124 first
+    replies, and long answers were cut off before they reached final_answer."""
+    prompt = build_system_prompt("")
+    assert "test_list already exists in the sandbox" in prompt
+    assert "Write the function once" in prompt
+    assert "test_list = [" not in prompt

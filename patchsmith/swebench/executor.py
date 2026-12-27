@@ -51,6 +51,9 @@ class LocalExecutor:
         if not resolved.is_dir():
             raise ExecutorError(f"testbed folder does not exist: {root}")
         self.root = str(resolved)
+        # The folder as the caller wrote it (`..`, symlinks): callers use the
+        # same spelling in the paths they pass to the tools.
+        self.aliases = (os.path.abspath(os.path.expanduser(root)),)
 
     def run(
         self,

@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/SWE--bench-3%2F3%20·%203%20free%20models-2ea44f?style=for-the-badge" alt="SWE-bench 3/3 with 3 free models" />
   <img src="https://img.shields.io/badge/MBPP-110%2F119-2ea44f?style=for-the-badge" alt="MBPP 110/119" />
-  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=373%20tests&style=for-the-badge" alt="373 tests, CI status" /></a>
+  <a href="https://github.com/aminoqr/patchsmith/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/aminoqr/patchsmith/tests.yml?branch=main&label=376%20tests&style=for-the-badge" alt="376 tests, CI status" /></a>
   <img src="https://img.shields.io/badge/agent%20frameworks-0-b60205?style=for-the-badge" alt="0 agent frameworks" />
 </p>
 
@@ -33,7 +33,7 @@ scripts/demo.sh           # watch it fix the bug above
 
 ```bash
 uv run sandbox            # try to escape the sandbox, no key needed
-uv run pytest -q          # 373 tests, offline
+uv run pytest -q          # 376 tests, offline
 ```
 
 <details>
@@ -146,7 +146,7 @@ The default model, `gemini-3.1-flash-lite`, then solved **7 of 7** more issues f
 
 Four more models solved 0 or 1 of 3, held back by daily quotas, an API that rejected the replies, or slow responses plus an agent bug that is now fixed. [**The full report**](BENCHMARK_REPORT.md) covers all 8, with failure analysis and two ablations.
 
-**MBPP**, 119 short tasks with `gemini-3.1-flash-lite`: **110 solved** (92%).
+**MBPP**, 119 short tasks with `gemini-3.1-flash-lite`: **110 solved** (92%). A later prompt fix raised 40 new tasks from 34 to **38 solved**.
 
 > A handful of easy issues is a smoke test. The agent can also run the task's own tests while it works, which official SWE-bench runs keep hidden, so these are not leaderboard scores.
 
@@ -205,7 +205,7 @@ patchsmith/
 agent_swebench/  SWE-bench CLI          agent_mbpp/   MBPP CLI
 mcp_tools_*.py   MCP tool servers       benchmarks/   every graded run, as traces
 examples/        the demo repo and its issue
-tests/           373 tests, including a scripted local model so CI needs no API key or Docker
+tests/           376 tests, including a scripted local model so CI needs no API key or Docker
 ```
 
 </details>

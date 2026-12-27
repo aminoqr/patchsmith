@@ -1,6 +1,6 @@
 # Benchmark report
 
-Runs from 9 to 23 December 2026. Every table below is printed by `scripts/make_report.py` from the committed traces in [`benchmarks/`](benchmarks/), and every verdict was re-graded one task at a time with `scripts/revalidate_benchmarks.sh` (the re-grade changed none of them). Runs added on 27 December are marked as such and were graded once.
+Runs from 9 to 23 December 2026. The results, reliability and intermediary metrics are printed by `scripts/make_report.py` from the committed traces in [`benchmarks/`](benchmarks/), the smaller tables are assembled from the same traces, and every verdict was re-graded one task at a time with `scripts/revalidate_benchmarks.sh` (the re-grade changed none of them). Runs added on 27 December are marked as such and were graded once.
 
 **Read this as a smoke test across models, not a leaderboard.** Three tasks, one run each. Temperature 0, but the providers are not deterministic.
 
@@ -209,6 +209,15 @@ On 27 December the prompt gained a full Thought, Code, Observation example, and 
 
 To check that choice, Gemini then ran on 69 tasks no model had been tried on: 62 solved (90%), so 48/50 was a little lucky. Over all 119 tasks it solved **110 (92%)**. Of the 7 new failures, 4 ran out of output tokens and 3 passed the visible tests but failed the hidden one.
 
+**A prompt that wasted tokens (MBPP, 27 December).** Most failures ran out of output tokens, and the traces showed why: in 113 of 124 first replies the model typed the test list out again, although it is already loaded in the sandbox, and it often wrote the function twice. Long answers were cut off before `final_answer()`. The prompt now forbids both. Same model, same 40 tasks, none tried before:
+
+| Prompt | Solved | Avg output tokens | Avg input tokens | Ran out of output tokens |
+|---|:---:|---:|---:|---:|
+| [before](benchmarks/mbpp/gemini-3.1-flash-lite-prompt-before.tsv) | 34/40 | 423 | 949 | 3 |
+| [after](benchmarks/mbpp/gemini-3.1-flash-lite-prompt-after.tsv) | 38/40 | 175 | 930 | 0 |
+
+The new prompt solved four tasks the old one missed and lost none. It also solved [7 of 11 tasks](benchmarks/mbpp/gemini-3.1-flash-lite-prompt-after-old-failures.tsv) that had failed earlier; those were chosen because they had failed, so they say nothing about the overall rate. Both remaining failures among the 40 passed the visible tests and failed the hidden one. The 110 of 119 above was measured with the old prompt.
+
 **Changes since the SWE-bench runs above.** The prompt example was added and task containers lost their network access after those runs, which were not repeated. With the new code, gemini-3.5-flash-lite passed sympy-13480 (5 steps) and xarray-4629 (14 steps), and gemini-3.1-flash-lite passed the [seven other issues](#seven-more-issues-with-the-default-model).
 
 **Running out of quota mid-task.** The agent now moves to the next model that has a key. In a test on sympy-14711 that started on Groq, both Groq models hit their daily limit within two steps, two Gemini models finished the job, and the patch passed.
@@ -217,7 +226,7 @@ To check that choice, Gemini then ran on 69 tasks no model had been tried on: 62
 
 ## Conclusions
 
-**Model for the final pipeline: `gemini-3.1-flash-lite` on Google AI Studio.** It solved all 10 SWE-bench issues it was given and 110 of 119 MBPP tasks, and no run ended by an API error. It is the default for both agents (`preferred_models` in `configs/`).
+**Model for the final pipeline: `gemini-3.1-flash-lite` on Google AI Studio.** It solved all 10 SWE-bench issues it was given and 110 of 119 MBPP tasks (38 of 40 new ones with the current prompt), and no run ended by an API error. It is the default for both agents (`preferred_models` in `configs/`).
 
 **Fallbacks, used automatically when a quota runs out:** `gpt-oss-120b` on Groq (3/3, with the fewest tokens: 14k input per task on average), then `qwen3.8-27b` on Groq (3/3, but 12.7 s per response). gpt-oss-120b was the first choice until I ran into Groq's limit of 100 requests a day per model, which one benchmark session uses up. A model named with `--model-name` is never swapped, so benchmark rows do not mix models.
 

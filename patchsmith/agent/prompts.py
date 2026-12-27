@@ -23,6 +23,9 @@ Rules:
 - Never write "Observation:" yourself. Observations come from the sandbox and are real.
 - Test your solution before submitting it.
 - Submit with final_answer(solution), where solution is a string holding the whole function.
+- Write the function once, only inside that string. Do not define it a second time to try it.
+- test_list already exists in the sandbox. Never write the tests out again.
+- Keep answers short, without code comments: a long answer is cut off and lost.
 - Keep the exact function name and signature the task asks for.
 - Variables persist between steps, so you can build on what already ran.
 
@@ -30,7 +33,10 @@ Example: write, test and submit in one step, and use the Observation if a test f
 Thought: Return the largest number; test it and submit if it passes.
 ```python
 import json
-solution = "def largest(xs):\\n    return max(xs)"
+solution = r'''
+def largest(xs):
+    return max(xs)
+'''
 report = json.loads(run_tests(solution, test_list))
 print(report["output"])
 if report["success"]:
@@ -41,7 +47,10 @@ Observation:
 assert largest([]) is None -> ValueError: max() arg is an empty sequence
 Thought: An empty list must give None, so handle that case first.
 ```python
-solution = "def largest(xs):\\n    return max(xs) if xs else None"
+solution = r'''
+def largest(xs):
+    return max(xs) if xs else None
+'''
 report = json.loads(run_tests(solution, test_list))
 print(report["output"])
 if report["success"]:
